@@ -139,6 +139,8 @@
     }
 
     .opcion .estado.lleno { color: var(--ocupado); }
+    .opcion .estado.clase-nombre { text-transform: uppercase; }
+    .opcion small.estado-cupo.lleno { color: var(--ocupado); font-weight: 700; }
     /* Horario que el plan del cliente no permite reservar */
     .opcion small.mensaje-plan { color: #fbbf24; }
 
@@ -792,15 +794,17 @@ $(function () {
                     var libres = h.capacidad - h.ocupados;
                     var $btn = $('<button type="button" class="opcion"></button>')
                         .append($('<strong></strong>').text(formatoHora(h.hora)))
-                        .append($('<span class="estado"></span>')
-                            .text(libres > 0 ? 'DISPONIBLE' : 'LLENO')
-                            .toggleClass('lleno', libres <= 0))
+                        // Nombre de la clase arriba, resaltado (antes iba aquí DISPONIBLE / LLENO)
+                        .append(h.clase_nombre ? $('<span class="estado clase-nombre"></span>').text(h.clase_nombre) : '')
                         .append($('<small></small>').text(libres + '/' + h.capacidad + ' lugares' + (rango ? ' (día más lleno)' : '') + ' · ' + (h.instructor || 'Instructor no asignado')))
                         // En un rango: qué días se dicta y cuántas clases se reservarían
                         .append(rango ? $('<small></small>').text(h.diasTexto + ' · ' + h.diasEnRango + (h.diasEnRango === 1 ? ' clase' : ' clases') + ' en el rango') : '')
                         // Rango de fechas en que el horario está vigente
                         //.append(h.vigenciaTexto ? $('<small></small>').text(h.vigenciaTexto) : '')
-                        .append(h.clase_nombre ? $('<small></small>').text(h.clase_nombre) : '')
+                        // DISPONIBLE / LLENO abajo, en el lugar del nombre de la clase
+                        .append($('<small class="estado-cupo"></small>')
+                            .text(libres > 0 ? 'DISPONIBLE' : 'LLENO')
+                            .toggleClass('lleno', libres <= 0))
                         // El plan no permite este horario (clase no incluida o máximo alcanzado): solo se avisa
                         .append(h.mensajePlan && libres > 0 && puedeReservar ? $('<small class="mensaje-plan"></small>').text(h.mensajePlan) : '')
                         .append($('<span class="btn-elegir"></span>').html(libres <= 0
