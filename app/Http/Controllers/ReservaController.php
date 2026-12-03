@@ -302,6 +302,7 @@ class ReservaController extends Controller
             ->where('reserva.fecha', '=', $fecha)
             ->where('horario.sucursal_id', '=', $horario->sucursal_id)
             ->where('horario.instructor_id', '=', $horario->instructor_id)
+            ->where('reserva.cliente_id', '<>', 39) // Cliente "invitado" puede reservar varias veces
             ->whereNull('reserva.deleted_at');
         if ($exceptoId) {
             $yaReservo->where('reserva.id', '<>', $exceptoId);

@@ -148,7 +148,8 @@ class PlanController extends Controller
                 'descripcion' => 'required|max:6000',
                 'precio' => 'required',
                 'creditosclaselimite' => 'nullable|integer|min:1',
-                'limiteclases' => 'nullable|integer|min:1'
+                'limiteclases' => 'nullable|integer|min:1',
+                'creditos' => 'nullable|integer|min:0',
                 )
             );
         if ($validacion->fails()) {
@@ -231,7 +232,8 @@ class PlanController extends Controller
                 'descripcion' => 'required|max:6000',
                 'precio' => 'required',
                 'creditosclaselimite' => 'nullable|integer|min:1',
-                'limiteclases' => 'nullable|integer|min:1'
+                'limiteclases' => 'nullable|integer|min:1',
+                'creditos' => 'nullable|integer|min:0',
                 )
             );
         if ($validacion->fails()) {
