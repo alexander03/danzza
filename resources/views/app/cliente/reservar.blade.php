@@ -42,6 +42,9 @@
     $congelado = $congelamiento && \Carbon\Carbon::parse($congelamiento->fechainicio)->lte(\Carbon\Carbon::today());
     $bloqueoPlan = ($planActivo && $cliente->id != 39) ? \App\Congelamiento::bloqueoReserva($cliente, \Carbon\Carbon::today()->format('Y-m-d')) : null;
     $puedeReservar = $planActivo && $creditos >= 1 && !$bloqueoPlan;
+    // Plan vencido: no se muestran los pasos para reservar, solo el aviso (el usuario especial 39 no tiene esta restricción)
+    $planVencido = $planActivo && $cliente->id != 39 && !$congelado && $cliente->estadoPlan() === 'PLAN VENCIDO';
+    $pagoVencido = $planVencido ? \App\Congelamiento::pagoVigente($cliente) : null;
     $sedes = Sucursal::all();
     $ruta = function ($nombre) {
         return Route::has($nombre) ? route($nombre) : '#';
@@ -268,6 +271,15 @@
 
     .aviso-rango { display: none; }
 
+    /* Plan vencido: aviso en rojo y sin pasos para reservar */
+    .card-dz.plan-vencido {
+        border-color: #f87171;
+    }
+
+    .card-dz.plan-vencido b {
+        color: #f87171;
+    }
+
     .creditos-tag {
         display: inline-flex;
         flex-wrap: wrap;
@@ -451,8 +463,9 @@
 
     @elseif ($bloqueoPlan)
 
-        <div class="card-dz" style="margin-bottom: 20px;">
-            <p><b>Tu plan venció.</b> Renuévalo o elige otro plan para seguir reservando.</p>
+        <div class="card-dz {{ $planVencido ? 'plan-vencido' : '' }}" style="margin-bottom: 20px;">
+            <p><b>Tu plan venció{{ ($pagoVencido && $pagoVencido->fechavencimiento) ? ' el ' . \Carbon\Carbon::parse($pagoVencido->fechavencimiento)->format('d/m/Y') : '' }}.</b>
+               Renuévalo o elige otro plan para seguir reservando.</p>
             <a href="{{ $ruta('cliente.planes') }}" class="btn-dz">
                 <i class="fa-solid fa-arrows-rotate"></i> Ver planes
             </a>
@@ -478,6 +491,7 @@
         </div>
     @endif
 
+    @if (!$planVencido)
         {{-- PASO 1: SEDE --}}
         <section class="paso activo" data-paso="1">
             <div class="paso-num">Paso 1 de 3</div>
@@ -607,6 +621,7 @@
                 </span>
             </div>
         </section>
+    @endif
 
 @endsection
 

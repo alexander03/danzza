@@ -50,6 +50,12 @@
     $esCumpleanos  = $nacimiento
         && \Carbon\Carbon::parse($nacimiento)->format('m-d') === \Carbon\Carbon::today()->format('m-d');
 
+    // Estado del plan (misma regla que el filtro de Clientes):
+    //   vencido -> situación VENCIDO en rojo; vigente sin créditos -> SIN CLASES en naranja y título "Plan suspendido"
+    $estadoPlan  = $planActivo ? $cliente->estadoPlan() : null;
+    $planVencido = $estadoPlan === 'PLAN VENCIDO';
+    $sinClases   = $estadoPlan === 'SIN CLASES';
+
     // Detalle del plan activo: solo se muestran los datos que tengan valor
     $datosPlan = [];
     if ($planActivo) {
@@ -61,7 +67,7 @@
             // 'Clases disponibles'  => $cliente->clases,
             'Clases disponibles'  => $cliente->creditos,
             'Sede'                => data_get($cliente->sucursal, 'nombre'),
-            'Situación'           => $cliente->situacion,
+            'Situación'           => $planVencido ? 'VENCIDO' : ($sinClases ? 'SIN CLASES' : $cliente->situacion),
         ], function ($valor) {
             return !is_null($valor) && $valor !== '';
         });
@@ -141,6 +147,20 @@
 
     .plan-activo .vence {
         color: #ddd;
+    }
+
+    /* Plan vencido: fecha y situación en rojo */
+    .plan-activo .vencido,
+    .plan-activo .plan-detalle b.vencido {
+        color: #f87171;
+        font-weight: 800;
+    }
+
+    /* Plan vigente sin créditos: situación y título en naranja */
+    .plan-activo .sin-clases,
+    .plan-activo .plan-detalle b.sin-clases {
+        color: #fb923c;
+        font-weight: 800;
     }
 
     .pago-plan-pendiente {
@@ -358,10 +378,10 @@
     <div class="card-dz plan-activo">
         @if ($planActivo)
             <div>
-                <div class="etiqueta">Plan activo</div>
+                <div class="etiqueta {{ $planVencido ? 'vencido' : ($sinClases ? 'sin-clases' : '') }}">{{ $planVencido ? 'Plan vencido' : ($sinClases ? 'Plan suspendido' : 'Plan activo') }}</div>
                 <div class="nombre">{{ data_get($planActivo, 'nombre') }}</div>
                 @if ($fechaVencimiento)
-                    <div class="vence">Vence el {{ $formatoFecha($fechaVencimiento) }}</div>
+                    <div class="vence {{ $planVencido ? 'vencido' : '' }}">{{ $planVencido ? 'Venció el' : 'Vence el' }} {{ $formatoFecha($fechaVencimiento) }}</div>
                 @endif
                 @if (count($datosPlan))
                     <div class="plan-detalle">
@@ -369,7 +389,7 @@
                             @if ($etiqueta!="Clase" && $etiqueta!="Créditos disponibles")
                             <div>
                                 <small>{{ $etiqueta }}</small>
-                                <b>{{ $valor }}</b>
+                                <b class="{{ $etiqueta == 'Situación' ? ($planVencido ? 'vencido' : ($sinClases ? 'sin-clases' : '')) : '' }}">{{ $valor }}</b>
                             </div>
                             @endif
                         @endforeach
