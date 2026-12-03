@@ -1,7 +1,7 @@
 <?php
 // Variables que envía ValidarHorarioController@confirmar:
 //   $horario, $fecha, $validacion (o null), $reservas, $error (motivo por el que no puede confirmar o null),
-//   $esInstructor, $formData, $entidad, $boton, $listar
+//   $esInstructor, $instructorDia (el que dicta ese día: reemplazo o el del horario), $formData, $entidad, $boton, $listar
 ?>
 <div id="divMensajeError{!! $entidad !!}"></div>
 {!! Form::open($formData) !!}
@@ -16,7 +16,7 @@
 					<tr><th>Horario</th><td>{{ substr($horario->horainicio, 0, 5) }} - {{ substr($horario->horafin, 0, 5) }}</td></tr>
 					<tr><th>Clase</th><td>{{ $horario->clase ? $horario->clase->nombre : '-' }}</td></tr>
 					<tr><th>Sede</th><td>{{ $horario->sucursal ? $horario->sucursal->nombre : '-' }}</td></tr>
-					<tr><th>Instructor</th><td>{{ $horario->instructor ? ($horario->instructor->sobrenombre ?: $horario->instructor->nombres) : '-' }}</td></tr>
+					<tr><th>Instructor</th><td>{{ $instructorDia ? ($instructorDia->sobrenombre ?: $instructorDia->nombres) : '-' }}</td></tr>
 					<tr><th>Nro. Clientes</th><td>{{ count($reservas) }}</td></tr>
 					@if($validacion && $validacion->fechainstructor)
 						<tr><th>Confirmó instructor</th><td>{{ \Carbon\Carbon::parse($validacion->fechainstructor)->format('d/m/Y H:i') }}</td></tr>

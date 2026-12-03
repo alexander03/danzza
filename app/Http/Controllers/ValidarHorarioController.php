@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 
 use App\Horario;
+use App\Horarioreemplazo;
 use App\Instructor;
 use App\Reserva;
 use App\Sucursal;
@@ -34,6 +35,7 @@ class ValidarHorarioController extends Controller
         'search'    => 'validarhorario.buscar',
         'index'     => 'validarhorario.index',
         'confirmar' => 'validarhorario.confirmar',
+        'instructor' => 'validarhorario.instructor',
     );
 
     public function __construct()
@@ -100,7 +102,12 @@ class ValidarHorarioController extends Controller
         $consulta = Reserva::join('horario', 'reserva.horario_id', '=', 'horario.id')
             ->join('clase', 'horario.clase_id', '=', 'clase.id')
             ->join('sucursal', 'horario.sucursal_id', '=', 'sucursal.id')
-            ->leftJoin('instructor', 'horario.instructor_id', '=', 'instructor.id')
+            // Reemplazo de ese día (si lo hay): el instructor que dicta la clase es el reemplazo
+            ->leftJoin('horarioreemplazo', function ($join) {
+                $join->on('horarioreemplazo.horario_id', '=', 'reserva.horario_id')
+                    ->on('horarioreemplazo.fecha', '=', DB::raw('DATE(reserva.fecha)'));
+            })
+            ->leftJoin('instructor', 'instructor.id', '=', DB::raw('COALESCE(horarioreemplazo.instructor_id, horario.instructor_id)'))
             ->leftJoin('validahorario', function ($join) {
                 $join->on('validahorario.horario_id', '=', 'reserva.horario_id')
                     ->on('validahorario.fecha', '=', DB::raw('DATE(reserva.fecha)'));
@@ -112,7 +119,8 @@ class ValidarHorarioController extends Controller
                 'reserva.horario_id',
                 'horario.horainicio',
                 'horario.horafin',
-                'horario.instructor_id',
+                DB::raw('COALESCE(horarioreemplazo.instructor_id, horario.instructor_id) as instructor_id'),
+                'horarioreemplazo.id as reemplazo_id',
                 'clase.nombre as clase',
                 'sucursal.nombre as sede',
                 DB::raw("COALESCE(NULLIF(instructor.sobrenombre, ''), instructor.nombres) as instructor"),
@@ -122,15 +130,16 @@ class ValidarHorarioController extends Controller
                 DB::raw('MAX(validahorario.fechaadmin) as fechaadmin')
             )
             ->groupBy(DB::raw('DATE(reserva.fecha)'), 'reserva.horario_id', 'horario.horainicio', 'horario.horafin',
-                'horario.instructor_id', 'clase.nombre', 'sucursal.nombre', 'instructor.sobrenombre', 'instructor.nombres')
+                'horario.instructor_id', 'horarioreemplazo.instructor_id', 'horarioreemplazo.id', 'clase.nombre', 'sucursal.nombre', 'instructor.sobrenombre', 'instructor.nombres')
             ->orderBy('fecha', 'asc')
             ->orderBy('horario.horainicio', 'asc');
 
-        // El instructor solo ve sus horarios; el administrador puede filtrar por instructor
+        // El instructor solo ve las clases que dicta ese día (las suyas y sus reemplazos);
+        // el administrador puede filtrar por instructor
         if ($esInstructor) {
-            $consulta->where('horario.instructor_id', '=', (int) $user->instructor_id);
+            $consulta->whereRaw('COALESCE(horarioreemplazo.instructor_id, horario.instructor_id) = ?', array((int) $user->instructor_id));
         } elseif (!is_null($instructor)) {
-            $consulta->where('horario.instructor_id', '=', $instructor);
+            $consulta->whereRaw('COALESCE(horarioreemplazo.instructor_id, horario.instructor_id) = ?', array((int) $instructor));
         }
         if (!is_null($sucursal)) {
             $consulta->where('horario.sucursal_id', '=', $sucursal);
@@ -184,9 +193,10 @@ class ValidarHorarioController extends Controller
             ->orderBy('reserva.ubicacion', 'asc')
             ->get();
         $esInstructor = $this->esInstructor($user);
+        $instructorDia = $horario ? \App\Instructor::withTrashed()->find(Horarioreemplazo::instructorDelDia($horario, $fecha)) : null;
         $formData = array('route' => 'validarhorario.confirmarstore', 'method' => 'POST', 'class' => 'form-horizontal', 'id' => 'formMantenimiento' . $entidad, 'autocomplete' => 'off');
         $boton    = $esInstructor ? 'Confirmar mi asistencia' : 'Confirmar asistencia del instructor';
-        return view($this->folderview . '.mant')->with(compact('horario', 'fecha', 'validacion', 'reservas', 'error', 'esInstructor', 'formData', 'entidad', 'boton', 'listar'));
+        return view($this->folderview . '.mant')->with(compact('horario', 'fecha', 'validacion', 'reservas', 'error', 'esInstructor', 'instructorDia', 'formData', 'entidad', 'boton', 'listar'));
     }
 
     /**
@@ -211,7 +221,7 @@ class ValidarHorarioController extends Controller
                 $obj = new Validahorario();
                 $obj->horario_id            = $horario->id;
                 $obj->fecha                 = $fecha;
-                $obj->instructor_id         = $horario->instructor_id;
+                $obj->instructor_id         = Horarioreemplazo::instructorDelDia($horario, $fecha);
                 $obj->situacion             = self::INSTRUCTOR_CONFIRMADO;
                 $obj->fechainstructor       = $ahora;
                 $obj->usuarioinstructor_id  = $user->id;
@@ -223,6 +233,70 @@ class ValidarHorarioController extends Controller
                 $obj->usuarioadmin_id  = $user->id;
                 $obj->save();
             }
+        });
+        return is_null($error) ? "OK" : $error;
+    }
+
+    /**
+     * (Administrador) Modal para cambiar el instructor de un horario en una fecha (reemplazo de ese día)
+     */
+    public function instructor($horarioId, $fecha)
+    {
+        if (!$this->esAdmin(Auth::user())) {
+            return 'Solo el administrador puede cambiar el instructor.';
+        }
+        $horario = Horario::find($horarioId);
+        if (!$horario) {
+            return 'El horario no existe.';
+        }
+        $entidad   = 'Validahorario';
+        $reemplazo = Horarioreemplazo::where('horario_id', '=', $horario->id)->where('fecha', '=', $fecha)->first();
+        $regular   = Instructor::withTrashed()->find($horario->instructor_id);
+        $actual    = $reemplazo ? $reemplazo->instructor_id : $horario->instructor_id;
+        $cboInstructor = Instructor::orderBy('sobrenombre', 'asc')->get()
+            ->mapWithKeys(function ($i) {
+                return array($i->id => $i->sobrenombre ?: $i->nombres);
+            })->all();
+        $formData = array('route' => 'validarhorario.instructorstore', 'method' => 'POST', 'class' => 'form-horizontal', 'id' => 'formMantenimiento' . $entidad, 'autocomplete' => 'off');
+        $boton    = 'Guardar';
+        return view($this->folderview . '.instructor')->with(compact('horario', 'fecha', 'reemplazo', 'regular', 'actual', 'cboInstructor', 'formData', 'entidad', 'boton'));
+    }
+
+    /**
+     * (Administrador) Guarda el instructor de ese día. Si es el instructor del horario, se quita el reemplazo.
+     * Se puede cambiar aunque ya esté confirmado.
+     */
+    public function instructorStore(Request $request)
+    {
+        $user = Auth::user();
+        if (!$this->esAdmin($user)) {
+            return json_encode(array('instructor_id' => array('Solo el administrador puede cambiar el instructor.')));
+        }
+        $horario = Horario::find($request->input('horario_id'));
+        $fecha   = $request->input('fecha');
+        if (!$horario || !$fecha || !\Carbon\Carbon::hasFormat($fecha, 'Y-m-d')) {
+            return json_encode(array('horario_id' => array('El horario no existe.')));
+        }
+        $instructor = Instructor::find($request->input('instructor_id'));
+        if (!$instructor) {
+            return json_encode(array('instructor_id' => array('Debe seleccionar un instructor.')));
+        }
+        $error = DB::transaction(function () use ($user, $horario, $fecha, $instructor) {
+            $reemplazo = Horarioreemplazo::where('horario_id', '=', $horario->id)->where('fecha', '=', $fecha)->first();
+            if ((int) $instructor->id === (int) $horario->instructor_id) {
+                if ($reemplazo) {
+                    $reemplazo->delete();
+                }
+                return;
+            }
+            if (!$reemplazo) {
+                $reemplazo = new Horarioreemplazo();
+                $reemplazo->horario_id = $horario->id;
+                $reemplazo->fecha      = $fecha;
+            }
+            $reemplazo->instructor_id = $instructor->id;
+            $reemplazo->usuario_id    = $user->id;
+            $reemplazo->save();
         });
         return is_null($error) ? "OK" : $error;
     }
@@ -242,7 +316,7 @@ class ValidarHorarioController extends Controller
         $validacion = Validahorario::where('horario_id', '=', $horario->id)->where('fecha', '=', $fecha)->first();
 
         if ($this->esInstructor($user)) {
-            if ((int) $horario->instructor_id !== (int) $user->instructor_id) {
+            if (Horarioreemplazo::instructorDelDia($horario, $fecha) !== (int) $user->instructor_id) {
                 return 'Este horario no es tuyo.';
             }
             if ($validacion) {

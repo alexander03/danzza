@@ -24,6 +24,7 @@
 		$inicio  = \Carbon\Carbon::parse($value->fecha . ' ' . $value->horainicio);
 		$empezo  = $inicio->lte($ahora);
 		$urlConfirmar = URL::route($ruta['confirmar'], array($value->horario_id, $value->fecha, 'listar' => 'SI'));
+		$urlInstructor = URL::route($ruta['instructor'], array($value->horario_id, $value->fecha));
 		?>
 		<tr>
 			<td>{{ $i + 1 }}</td>
@@ -31,7 +32,12 @@
 			<td>{{ substr($value->horainicio, 0, 5) }} - {{ substr($value->horafin, 0, 5) }}</td>
 			<td>{{ $value->clase }}</td>
 			<td>{{ $value->sede }}</td>
-			<td>{{ $value->instructor ?: '-' }}</td>
+			<td>
+				{{ $value->instructor ?: '-' }}
+				@if($value->reemplazo_id)
+					<br><span class="badge badge-secondary">Reemplazo</span>
+				@endif
+			</td>
 			<td>
 				<b>{{ $value->total }}</b>
 				<br><a href="#" class="small js-ver-reservas" data-clave="{{ $clave }}">Ver reservas</a>
@@ -68,6 +74,10 @@
 					@endif
 				@else
 					-
+				@endif
+				@if($esAdmin)
+					{{-- Administrador: cambiar el instructor de este día (reemplazo), aunque ya esté confirmado --}}
+					<div class="mt-1">{!! Form::button('<i class="fas fa-user-edit"></i> Cambiar instructor', array('onclick' => 'modal (\''.$urlInstructor.'\', \'Cambiar instructor\', this);', 'class' => 'btn btn-sm btn-outline-primary')) !!}</div>
 				@endif
 			</td>
 		</tr>

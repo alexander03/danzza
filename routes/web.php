@@ -220,6 +220,9 @@ Route::group(['middleware' => 'auth'], function () {
     Route::post('validarhorario/buscar', 'ValidarHorarioController@buscar')->name('validarhorario.buscar');
     Route::get('validarhorario/confirmar/{horario}/{fecha}', 'ValidarHorarioController@confirmar')->name('validarhorario.confirmar');
     Route::post('validarhorario/confirmar', 'ValidarHorarioController@confirmarStore')->name('validarhorario.confirmarstore');
+    /* Cambiar el instructor de un horario en una fecha (reemplazo), solo administrador */
+    Route::get('validarhorario/instructor/{horario}/{fecha}', 'ValidarHorarioController@instructor')->name('validarhorario.instructor');
+    Route::post('validarhorario/instructor', 'ValidarHorarioController@instructorStore')->name('validarhorario.instructorstore');
 
     /* CONFIGURACION */
     Route::post('configuracion/buscar', 'ConfiguracionController@buscar')->name('configuracion.buscar');
