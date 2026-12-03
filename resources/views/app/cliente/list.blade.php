@@ -22,7 +22,12 @@
 			<td>{{ $value->apellidopaterno.' '.$value->apellidomaterno.' '.$value->nombres }}</td>
 			<td>{{ $value->direccion }}</td>
 			<td>{{ $value->fechanacimiento }}</td>
-			<td>{{ $value->dniapoderado }}</td>
+			<td>
+				{{ $value->dniapoderado }}
+				@if($value->nombreapoderado)
+					<br><small>{{ $value->nombreapoderado }}</small>
+				@endif
+			</td>
             <td>{{ $value->celular }}</td>
             <td>{{ $value->correo }}</td>
 			<td>{{ optional($value->plan)->nombre ?? '-' }}</td>
@@ -78,6 +83,7 @@
 			@else
 				<td> - </td>
 			@endif
+			<td>{!! Form::button('<div class="fas fa-user-shield"></div> Apoderado', array('onclick' => 'modal (\''.URL::route($ruta["apoderado"], array($value->id)).'\', \'Apoderado del Cliente\', this);', 'class' => 'btn btn-sm btn-outline-secondary')) !!}</td>
 			<td>{!! Form::button('<div class="fas fa-history"></div> Historial', array('onclick' => 'modal (\''.URL::route($ruta["historial"], array($value->id)).'\', \'Historial del Cliente\', this);', 'class' => 'btn btn-sm btn-outline-info')) !!}</td>
 			<td>{!! Form::button('<div class="fas fa-edit"></div> Editar', array('onclick' => 'modal (\''.URL::route($ruta["edit"], array($value->id, 'listar'=>'SI')).'\', \''.$titulo_modificar.'\', this);', 'class' => 'btn btn-sm btn-outline-success')) !!}</td>
             <td>{!! Form::button('<div class="fas fa-trash-alt"></div> Eliminar', array('onclick' => 'modal (\''.URL::route($ruta["delete"], array($value->id, 'SI')).'\', \''.$titulo_eliminar.'\', this);', 'class' => 'btn btn-sm btn-outline-danger')) !!}</td>

@@ -159,6 +159,10 @@ Route::group(['middleware' => 'auth'], function () {
     Route::post('cliente/congelar/{id}', 'ClienteController@congelarStore')->name('cliente.congelar.store');
     Route::get('cliente/descongelar/{id}/{listarluego}', 'ClienteController@descongelar')->name('cliente.descongelar');
     Route::post('cliente/descongelar/{id}', 'ClienteController@descongelarStore')->name('cliente.descongelar.store');
+    /* Apoderado del cliente (registrado como cliente o no) */
+    Route::get('cliente/apoderadobuscar', 'ClienteController@apoderadoBuscar')->name('cliente.apoderado.buscar');
+    Route::get('cliente/apoderado/{id}', 'ClienteController@apoderado')->name('cliente.apoderado');
+    Route::post('cliente/apoderado/{id}', 'ClienteController@apoderadoStore')->name('cliente.apoderado.store');
     /* Historial del cliente: planes, reservas y movimientos de créditos */
     Route::get('cliente/historial/{id}', 'ClienteController@historial')->name('cliente.historial');
     Route::get('cliente/perfil', 'ClienteController@perfil')->name('cliente.perfil');

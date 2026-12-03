@@ -48,6 +48,7 @@ class ClienteController extends Controller
         'congelar'    => 'cliente.congelar',
         'descongelar' => 'cliente.descongelar',
         'historial'   => 'cliente.historial',
+        'apoderado'   => 'cliente.apoderado',
     );
     protected $tituloAsignarPlan = 'Asignar Plan';
 
@@ -90,7 +91,7 @@ class ClienteController extends Controller
         $cabecera[]       = array('valor' => 'Situacion', 'numero' => '1');
         //$cabecera[]       = array('valor' => 'Sede', 'numero' => '1');
         $cabecera[]       = array('valor' => 'Pago plan', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Operaciones', 'numero' => '5');
+        $cabecera[]       = array('valor' => 'Operaciones', 'numero' => '6');
 
         $titulo_modificar = $this->tituloModificar;
         $titulo_eliminar  = $this->tituloEliminar;
@@ -839,6 +840,80 @@ class ClienteController extends Controller
             return $mov->created_at;
         }
         return $pago->fechainicio ? \Carbon\Carbon::parse($pago->fechainicio)->startOfDay() : $pago->created_at;
+    }
+
+    /**
+     * Modal para asignar el apoderado del cliente: se busca por DNI entre los clientes registrados;
+     * si no está registrado se escribe (o se consulta) su nombre.
+     */
+    public function apoderado($id)
+    {
+        $cliente = Cliente::find($id);
+        if (!$cliente) {
+            return 'El cliente no existe.';
+        }
+        $entidad  = 'Cliente';
+        $formData = array('route' => array('cliente.apoderado.store', $cliente->id), 'method' => 'POST', 'class' => 'form-horizontal', 'id' => 'formMantenimiento' . $entidad, 'autocomplete' => 'off');
+        $boton    = 'Guardar';
+        return view($this->folderview . '.apoderado')->with(compact('cliente', 'formData', 'entidad', 'boton'));
+    }
+
+    /** Busca un cliente registrado por DNI para ser apoderado (JSON: registrado, nombre) */
+    public function apoderadoBuscar(Request $request)
+    {
+        $dni = strtoupper(trim((string) $request->input('dni')));
+        $registrado = $dni === '' ? null : Cliente::where('documento', '=', $dni)
+            ->where('id', '<>', (int) $request->input('cliente_id'))
+            ->orderBy('id', 'asc')
+            ->first();
+        return response()->json(array(
+            'registrado' => (bool) $registrado,
+            'nombre'     => $registrado ? trim($registrado->apellidopaterno . ' ' . $registrado->apellidomaterno . ' ' . $registrado->nombres) : null,
+        ));
+    }
+
+    /** Guarda o quita el apoderado del cliente */
+    public function apoderadoStore(Request $request, $id)
+    {
+        $cliente = Cliente::find($id);
+        if (!$cliente) {
+            return json_encode(array('dniapoderado' => array('El cliente no existe.')));
+        }
+        if ($request->input('accion') == 'QUITAR') {
+            $cliente->dniapoderado    = null;
+            $cliente->nombreapoderado = null;
+            $cliente->save();
+            return "OK";
+        }
+        $reglas = array(
+            'dniapoderado'    => 'required|alpha_num|max:15',
+            'nombreapoderado' => 'required|max:200',
+        );
+        $mensajes = array(
+            'dniapoderado.required'    => 'Debe ingresar el DNI del apoderado',
+            'dniapoderado.alpha_num'   => 'El DNI del apoderado solo puede tener números y letras',
+            'dniapoderado.max'         => 'El DNI del apoderado es demasiado largo',
+            'nombreapoderado.required' => 'Debe ingresar el nombre del apoderado',
+            'nombreapoderado.max'      => 'El nombre del apoderado es demasiado largo',
+        );
+        $validacion = Validator::make($request->all(), $reglas, $mensajes);
+        $dni = strtoupper(trim((string) $request->input('dniapoderado')));
+        $validacion->after(function ($validator) use ($dni, $cliente) {
+            if ($dni !== '' && $dni === strtoupper(trim($cliente->documento))) {
+                $validator->errors()->add('dniapoderado', 'El cliente no puede ser su propio apoderado');
+            }
+        });
+        if ($validacion->fails()) {
+            return $validacion->messages()->toJson();
+        }
+        // Si es un cliente registrado se guarda su nombre tal como está registrado
+        $registrado = Cliente::where('documento', '=', $dni)->where('id', '<>', $cliente->id)->orderBy('id', 'asc')->first();
+        $cliente->dniapoderado    = $dni;
+        $cliente->nombreapoderado = $registrado
+            ? trim($registrado->apellidopaterno . ' ' . $registrado->apellidomaterno . ' ' . $registrado->nombres)
+            : strtoupper(trim($request->input('nombreapoderado')));
+        $cliente->save();
+        return "OK";
     }
 
     /** Reporte Excel de los clientes del listado (mismos filtros) */
