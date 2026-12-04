@@ -885,7 +885,7 @@
         <div class="login-box">
 
             <div class="brand">
-                <img src="{{ asset('image/logo-login.png') }}" onerror="this.onerror=null; this.src='{{ asset('image/logo.png') }}';" alt="DANZZA" class="brand-logo">
+                <img src="{{ asset('image/logo.png') }}" onerror="this.onerror=null; this.src='{{ asset('image/logo.png') }}';" alt="DANZZA" class="brand-logo">
             </div>
 
             <form method="POST" action="{{ route('login') }}">
