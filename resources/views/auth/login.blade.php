@@ -24,12 +24,12 @@
             box-sizing: border-box;
         }
         :root {
-            --primary: #dfff00;
-            --primary-dark: #a9c900;
-            --bg: #050607;
+            --primary: #94795e;
+            --primary-dark: #7d654d;
+            --bg: #fefdfb;
             --card: rgba(10, 12, 13, .78);
-            --border: rgba(223, 255, 0, .35);
-            --text: #ffffff;
+            --border: rgba(58, 43, 28, .35);
+            --text: #3a2b1c;
             --muted: #a7a7a7;
         }
         .modal-backdrop.in,
@@ -41,17 +41,17 @@
             border: none;
             border-radius: 18px;
             overflow: hidden;
-            background-color: #f1f0ed;
+            background-color: #fefdfb;
             box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
         }
         .modal-title{
-            color: #dfff00;
+            color: #ffffff;
             font-weight: 800;
             letter-spacing: 1px;
         }
         .modal-header{
-            background-color: #2b2c2c;
-            border-bottom: 3px solid #dfff00;
+            background-color: #94795e;
+            border-bottom: 3px solid #ccb38a;
         }
         .modal-header .close{
             color: #ffffff;
@@ -59,11 +59,11 @@
             text-shadow: none;
         }
         .modal-body{
-            background-color: #f1f0ed;
-            color: #2b2c2c;
+            background-color: #fefdfb;
+            color: #3a2b1c;
         }
         .modal-body label{
-            color: #2b2c2c;
+            color: #3a2b1c;
             font-weight: 700;
         }
         .modal-body .form-control{
@@ -71,29 +71,29 @@
             background-color: #ffffff;
             border: 1px solid #d3d2cd;
             border-radius: 10px;
-            color: #2b2c2c;
+            color: #3a2b1c;
         }
         .modal-body .form-control:focus{
-            border-color: #a9c900;
-            box-shadow: 0 0 0 3px rgba(223, 255, 0, .35);
+            border-color: #94795e;
+            box-shadow: 0 0 0 3px rgba(148, 121, 94, .35);
         }
         .modal-footer{
-            background-color: #f1f0ed;
+            background-color: #fefdfb;
             border-top: 1px solid #d3d2cd;
         }
         .btn-primary{
-            background: linear-gradient(90deg, #dfff00, #a9d000);
+            background: #94795e;
             border: none;
             border-radius: 10px;
-            color: #161615;
+            color: #ffffff;
             font-weight: 800;
             height: 40px;
             font-size: 17px;
         }
         .btn-primary:hover,
         .btn-primary:focus{
-            color: #161615;
-            box-shadow: 0 6px 20px rgba(169, 208, 0, .45);
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(58, 43, 28, .30);
         }
         .btn-default{
             background-color: #ffffff;
@@ -105,8 +105,8 @@
         }
         .btn-default:hover,
         .btn-default:focus{
-            background-color: #1a0303;
-            color: #dfff00;
+            background-color: #3a2b1c;
+            color: #f3e9d7;
         }
         #btnRegistrarCliente:hover {
             text-decoration: underline;
@@ -145,28 +145,6 @@
         }
 
 
-        /*
-        |--------------------------------------------------------------------------
-        | Capa oscura SOLO para facilitar lectura del login
-        |--------------------------------------------------------------------------
-        */
-
-        .login-container::before {
-            content: "";
-
-            position: absolute;
-            inset: 0;
-
-            background: linear-gradient(
-                90deg,
-                rgba(0, 0, 0, .65) 0%,
-                rgba(0, 0, 0, .35) 38%,
-                rgba(0, 0, 0, .05) 65%,
-                rgba(0, 0, 0, .05) 100%
-            );
-
-            pointer-events: none;
-        }
 
 
         /*
@@ -246,7 +224,7 @@
 
             letter-spacing: 4px;
 
-            color: white;
+            color: #3a2b1c;
 
             line-height: 1;
 
@@ -268,7 +246,7 @@
 
             letter-spacing: 5px;
 
-            color: #ddd;
+            color: #6b5a48;
 
             text-transform: uppercase;
 
@@ -308,7 +286,7 @@
 
         .welcome p {
 
-            color: white;
+            color: #3a2b1c;
 
             font-size: 16px;
 
@@ -366,7 +344,7 @@
             border: 1px solid var(--border);
 
             background:
-                rgba(5, 7, 8, .75);
+                #3a2b1c;
 
             color: white;
 
@@ -383,18 +361,17 @@
 
         .form-control::placeholder {
 
-            color: #898989;
+            color: #cbbfae;
 
         }
 
 
         .form-control:focus {
 
-            border-color: var(--primary);
+            border-color: #ccb38a;
 
             box-shadow:
-                0 0 0 2px rgba(223,255,0,.08),
-                0 0 25px rgba(223,255,0,.08);
+                0 0 0 2px rgba(204,179,138,.25), 0 0 25px rgba(204,179,138,.15);
 
         }
 
@@ -417,7 +394,7 @@
 
             border: none;
 
-            color: #aaa;
+            color: #e6dccb;
 
             font-size: 25px;
 
@@ -428,7 +405,7 @@
 
         .password-toggle:hover {
 
-            color: var(--primary);
+            color: #ffffff;
 
         }
 
@@ -459,7 +436,7 @@
 
             gap: 10px;
 
-            color: #ddd;
+            color: #3a2b1c;
 
             font-size: 16px;
 
@@ -502,7 +479,7 @@
 
             position: absolute;
 
-            color: #000;
+            color: #fff;
 
             font-weight: bold;
 
@@ -515,7 +492,7 @@
 
         .forgot-password {
 
-            color: black;
+            color: #3a2b1c;
 
             text-decoration: none;
 
@@ -545,14 +522,9 @@
 
             border-radius: 15px;
 
-            background:
-                linear-gradient(
-                    90deg,
-                    #dfff00,
-                    #a9d000
-                );
+            background: #94795e;
 
-            color: #070707;
+            color: #ffffff;
 
             font-size: 19px;
 
@@ -572,7 +544,7 @@
 
             box-shadow:
                 0 8px 30px
-                rgba(223,255,0,.18);
+                rgba(58,43,28,.22);
 
             transition: .25s;
 
@@ -592,7 +564,7 @@
 
             box-shadow:
                 0 12px 40px
-                rgba(223,255,0,.30);
+                rgba(58,43,28,.32);
 
         }
 
@@ -611,7 +583,7 @@
 
             margin: 35px 10px 25px;
 
-            color: white;
+            color: #3a2b1c;
 
             font-size: 17px;
 
@@ -627,7 +599,7 @@
             height: 1px;
 
             background:
-                rgba(255,255,255,.18);
+                rgba(58,43,28,.18);
 
         }
 
@@ -658,10 +630,10 @@
             border-radius: 50%;
 
             border: 1px solid
-                rgba(223,255,0,.45);
+                rgba(148,121,94,.55);
 
             background:
-                rgba(5,7,8,.75);
+                #3a2b1c;
 
             display: flex;
 
@@ -686,7 +658,7 @@
 
             box-shadow:
                 0 0 20px
-                rgba(223,255,0,.15);
+                rgba(148,121,94,.25);
 
         }
 
@@ -724,7 +696,7 @@
                 repeat(4, 1fr);
 
             background:
-                rgba(10,12,13,.80);
+                #94795e;
 
             border:
                 1px solid
@@ -740,6 +712,9 @@
 
 
         .feature {
+
+
+            color: #ffffff;
 
             text-align: center;
 
@@ -762,7 +737,7 @@
 
         .feature i {
 
-            color: var(--primary);
+            color: #f3e9d7;
 
             font-size: 32px;
 
@@ -773,7 +748,7 @@
 
         .feature p {
 
-            color: #ddd;
+            color: #ffffff;
 
             font-size: 15px;
 
@@ -793,14 +768,14 @@
             gap: 12px;
             margin-top: 30px;
             margin-bottom: 20px;
-            color: black;
+            color: #3a2b1c;
             font-size: 14px;
 
         }
 
 
         .system-description i {
-            color: black;
+            color: #3a2b1c;
             font-size: 22px;
         }
 
@@ -910,7 +885,7 @@
         <div class="login-box">
 
             <div class="brand">
-                <img src="{{ asset('image/logo.png') }}" alt="DANZZA" class="brand-logo">
+                <img src="{{ asset('image/logo-login.png') }}" onerror="this.onerror=null; this.src='{{ asset('image/logo.png') }}';" alt="DANZZA" class="brand-logo">
             </div>
 
             <form method="POST" action="{{ route('login') }}">
