@@ -138,7 +138,7 @@
         justify-content: center;
         border-radius: 14px;
         background: var(--primary);
-        color: #070707;
+        color: var(--charcoal);
         line-height: 1;
     }
 
@@ -182,7 +182,7 @@
 
     .estado.pendiente  { background: rgba(245, 158, 11, .18); color: #fbbf24; }
     .estado.validacion { background: rgba(59, 130, 246, .18); color: #93c5fd; }
-    .estado.confirmado { background: rgba(223, 255, 0, .15);  color: var(--primary); }
+    .estado.confirmado { background: rgba(243, 233, 215, .15);  color: var(--primary); }
 
     .reserva-acciones {
         display: flex;

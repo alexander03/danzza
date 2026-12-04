@@ -113,8 +113,8 @@
         margin-bottom: 18px;
         padding: 16px 20px;
         border-radius: 16px;
-        background: linear-gradient(90deg, #dfff00, #a9d000);
-        color: #070707;
+        background: var(--card);
+        color: #fff;
         font-weight: 700;
     }
 
@@ -152,14 +152,14 @@
     /* Plan vencido: fecha y situación en rojo */
     .plan-activo .vencido,
     .plan-activo .plan-detalle b.vencido {
-        color: #f87171;
+        color: #ffc9c9;
         font-weight: 800;
     }
 
     /* Plan vigente sin créditos: situación y título en naranja */
     .plan-activo .sin-clases,
     .plan-activo .plan-detalle b.sin-clases {
-        color: #fb923c;
+        color: #ffd8a8;
         font-weight: 800;
     }
 
@@ -266,7 +266,7 @@
     }
 
     .reserva-item .btn-pagar i {
-        color: #070707;
+        color: var(--charcoal);
         font-size: 14px;
     }
 
@@ -276,7 +276,7 @@
         padding: 2px 9px;
         border-radius: 20px;
         background: rgba(245, 158, 11, .18);
-        color: #fbbf24;
+        color: #fde68a;
         font-size: 11px;
         font-weight: 800;
         letter-spacing: 1px;

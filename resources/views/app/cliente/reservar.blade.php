@@ -135,14 +135,14 @@
         font-size: 12px;
         font-weight: 800;
         letter-spacing: 1px;
-        color: var(--libre);
+        color: #c6f6d5;
     }
 
-    .opcion .estado.lleno { color: var(--ocupado); }
+    .opcion .estado.lleno { color: #ffc9c9; }
     .opcion .estado.clase-nombre { text-transform: uppercase; }
-    .opcion small.estado-cupo.lleno { color: var(--ocupado); font-weight: 700; }
+    .opcion small.estado-cupo.lleno { color: #ffc9c9; font-weight: 700; }
     /* Horario que el plan del cliente no permite reservar */
-    .opcion small.mensaje-plan { color: #fbbf24; }
+    .opcion small.mensaje-plan { color: #fde68a; }
 
     /* boton visible dentro de cada horario para indicar que se puede elegir */
     .opcion .btn-elegir {
@@ -154,7 +154,7 @@
         padding: 10px 14px;
         border-radius: 12px;
         background: var(--primary);
-        color: #070707;
+        color: var(--charcoal);
         font-size: 14px;
         font-weight: 800;
         transition: .25s;
@@ -176,7 +176,7 @@
         font-size: 14px;
     }
 
-    .ayuda-horario i { color: var(--primary); margin-right: 6px; }
+    .ayuda-horario i { color: var(--card); margin-right: 6px; }
 
     /* dias */
     .dias {
@@ -205,10 +205,10 @@
     .dia.activo {
         border-color: var(--primary);
         background: var(--primary);
-        color: #070707;
+        color: var(--charcoal);
     }
 
-    .dia.activo span { color: #070707; }
+    .dia.activo span { color: var(--charcoal); }
 
     /* modo: un dia / varios dias */
     .modos {
@@ -233,7 +233,7 @@
 
     .modo.activo {
         background: var(--primary);
-        color: #070707;
+        color: var(--charcoal);
     }
 
     .rango {
@@ -279,7 +279,7 @@
     }
 
     .card-dz.plan-vencido b {
-        color: #f87171;
+        color: #ffc9c9;
     }
 
     .creditos-tag {
@@ -319,7 +319,7 @@
         margin-bottom: 18px;
         padding: 10px;
         border-radius: 10px;
-        background: rgba(223, 255, 0, .10);
+        background: rgba(243, 233, 215, .10);
         border: 1px dashed var(--border);
         color: var(--primary);
         font-weight: 800;
@@ -370,7 +370,7 @@
 
     .lugar.elegido {
         background: var(--elegido);
-        color: #070707;
+        color: var(--charcoal);
     }
 
     .leyenda {
@@ -431,7 +431,7 @@
         line-height: 1.6;
     }
 
-    .aviso i { color: var(--primary); margin-right: 6px; }
+    .aviso i { color: var(--card); margin-right: 6px; }
 
     @media (max-width: 576px) {
         .opciones { grid-template-columns: 1fr; }

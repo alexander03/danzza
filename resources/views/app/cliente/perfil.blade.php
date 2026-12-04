@@ -51,8 +51,8 @@
     }
 
     .alerta-ok {
-        background: linear-gradient(90deg, #dfff00, #a9d000);
-        color: #070707;
+        background: var(--card);
+        color: #fff;
     }
 
     .alerta-error {

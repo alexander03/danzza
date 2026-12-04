@@ -153,7 +153,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        background: rgba(223, 255, 0, .12);
+        background: rgba(243, 233, 215, .12);
         color: var(--primary);
         font-size: 32px;
     }

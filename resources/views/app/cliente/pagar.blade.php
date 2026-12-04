@@ -142,7 +142,7 @@
 
     .pago-form input:focus {
         border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(223, 255, 0, .15);
+        box-shadow: 0 0 0 3px rgba(243, 233, 215, .15);
     }
 
     .pago-acciones {
@@ -169,7 +169,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        background: rgba(223, 255, 0, .12);
+        background: rgba(243, 233, 215, .12);
         color: var(--primary);
         font-size: 32px;
     }
@@ -218,7 +218,7 @@
     }
 
     .estado-pago.validacion { background: rgba(59, 130, 246, .18); color: #93c5fd; }
-    .estado-pago.validado   { background: rgba(223, 255, 0, .15);  color: var(--primary); }
+    .estado-pago.validado   { background: rgba(243, 233, 215, .15);  color: var(--primary); }
 
     .casi-listo .pago-acciones {
         justify-content: center;

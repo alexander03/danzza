@@ -130,7 +130,7 @@
         padding: 2px 10px;
         border-radius: 20px;
         background: var(--primary);
-        color: #070707;
+        color: var(--charcoal);
         font-size: 11px;
         font-weight: 800;
         letter-spacing: 1px;

@@ -32,22 +32,26 @@
   <link rel="stylesheet" href="{{ asset('dist/css/toastr.min.css') }}">
 
   <style>
+    /* Paleta crema / marrón de las vistas del cliente.
+       --primary es el resalte sobre las tarjetas marrones (antes verde lima) */
     :root {
-      --primary: #dfff00;
-      --primary-dark: #a9c900;
-      --bg: #f1f0ed;
-      --charcoal: #6e7378;
-      --card: #6e7378;
-      --border: rgba(223, 255, 0, .45);
-      --line: rgba(255, 255, 255, .12);
-      --line-light: #d3d2cd;
+      --primary: #f3e9d7;
+      --primary-dark: #e2d3b6;
+      --bg: #fefdfb;
+      --charcoal: #3a2b1c;
+      --card: #94795e;
+      --card-dark: #7d654d;
+      --tan: #ccb38a;
+      --border: rgba(243, 233, 215, .55);
+      --line: rgba(255, 255, 255, .15);
+      --line-light: #e6dccb;
       --text: #ffffff;
       --muted: #ffffff;
-      --muted-dark: #6b6b68;
-      --link: #5f7700;
+      --muted-dark: #6b5a48;
+      --link: #7a5c3e;
       --libre: #22c55e;
       --ocupado: #ef4444;
-      --elegido: #facc15;
+      --elegido: #f3e9d7;
     }
 
     html, body {
@@ -81,17 +85,22 @@
       justify-content: space-between;
       gap: 16px;
       padding: 16px 30px;
-      border-bottom: 3px solid var(--primary);
-      background: var(--charcoal);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, .15);
+      border-bottom: 2px solid var(--tan);
+      background: var(--bg);
+      box-shadow: 0 4px 14px rgba(58, 43, 28, .08);
       position: sticky;
       top: 0;
       z-index: 50;
     }
 
-    .cliente-header .logo img {
-      height: 48px;
+    /* Logo: la misma imagen (verde lima, fondo transparente) usada como máscara y pintada en marrón oscuro */
+    .cliente-header .logo-marca {
       display: block;
+      height: 48px;
+      aspect-ratio: 806 / 482;
+      background-color: var(--charcoal);
+      -webkit-mask: url('{{ asset('image/logo-franja.png') }}') no-repeat left center / contain;
+      mask: url('{{ asset('image/logo-franja.png') }}') no-repeat left center / contain;
     }
 
     .btn-salir {
@@ -99,10 +108,10 @@
       align-items: center;
       gap: 10px;
       padding: 10px 24px;
-      border: 1px solid var(--primary);
+      border: none;
       border-radius: 12px;
-      background: transparent;
-      color: var(--primary);
+      background: var(--card);
+      color: #fff;
       font-size: 15px;
       font-weight: 800;
       letter-spacing: 1px;
@@ -111,8 +120,8 @@
     }
 
     .btn-salir:hover {
-      background: var(--primary);
-      color: #070707;
+      background: var(--card-dark);
+      color: #fff;
     }
 
 
@@ -146,8 +155,8 @@
       padding: 0 26px;
       border: none;
       border-radius: 12px;
-      background: linear-gradient(90deg, #dfff00, #a9d000);
-      color: #070707 !important;
+      background: var(--card);
+      color: #fff !important;
       font-size: 15px;
       font-weight: 800;
       letter-spacing: 1px;
@@ -156,7 +165,19 @@
     }
 
     .btn-dz:hover {
-      box-shadow: 0 6px 20px rgba(169, 208, 0, .45);
+      box-shadow: 0 6px 20px rgba(58, 43, 28, .25);
+    }
+
+    .card-dz .btn-dz {
+      background: var(--primary);
+      color: var(--charcoal) !important;
+    }
+
+    /* Íconos de los botones: mismo color que su texto (no el crema de los íconos de la tarjeta) */
+    .card-dz .btn-dz i {
+      color: inherit;
+      font-size: inherit;
+      margin: 0;
     }
 
     .btn-dz:disabled {
@@ -168,22 +189,23 @@
     /* Fuera de una tarjeta el fondo es claro: borde y texto oscuros */
     .btn-dz-outline {
       background: transparent;
-      border: 1px solid var(--charcoal);
-      color: var(--charcoal) !important;
+      border: 1px solid var(--card);
+      color: var(--card) !important;
     }
 
     .btn-dz-outline:hover {
-      background: var(--charcoal);
-      color: var(--primary) !important;
+      background: var(--card);
+      color: #fff !important;
     }
 
     .card-dz .btn-dz-outline {
+      background: transparent;
       border-color: var(--primary);
       color: var(--primary) !important;
     }
 
     .card-dz .btn-dz-outline:hover {
-      background: rgba(223, 255, 0, .10);
+      background: rgba(243, 233, 215, .14);
     }
 
     .link-home {
@@ -204,9 +226,9 @@
     ========================================================= */
 
     .cliente-footer {
-      border-top: 3px solid var(--primary);
-      background: var(--charcoal);
-      color: var(--text);
+      border-top: none;
+      background: var(--tan);
+      color: var(--charcoal);
       padding: 26px 20px;
       text-align: center;
     }
@@ -227,27 +249,27 @@
       width: 46px;
       height: 46px;
       border-radius: 50%;
-      border: 1px solid var(--border);
+      border: 1px solid var(--charcoal);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--primary);
+      color: var(--charcoal);
       font-size: 20px;
       transition: .25s;
     }
 
     .cliente-footer .redes a:hover {
-      background: var(--primary);
-      color: #070707;
+      background: var(--charcoal);
+      color: var(--tan);
     }
 
     .cliente-footer .direccion {
-      color: var(--muted);
+      color: var(--charcoal);
       font-size: 13px;
     }
 
     .cliente-footer .direccion i {
-      color: var(--primary);
+      color: var(--charcoal);
       margin-right: 6px;
     }
 
@@ -257,7 +279,7 @@
         padding: 12px 16px;
       }
 
-      .cliente-header .logo img {
+      .cliente-header .logo-marca {
         height: 38px;
       }
 
@@ -279,7 +301,7 @@
 
 <header class="cliente-header">
   <a class="logo" href="{{ Route::has('cliente.home') ? route('cliente.home') : url('/') }}">
-    <img src="{{ asset('image/logo-franja.png') }}" alt="DANZZA">
+    <span class="logo-marca" role="img" aria-label="DANZZA"></span>
   </a>
 
   <form method="POST" action="{{ route('logout') }}">
