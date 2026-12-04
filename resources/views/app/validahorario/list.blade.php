@@ -1,3 +1,21 @@
+@if(!empty($totales))
+	{{-- Instructor: lo pagado y lo que se le debe en las fechas filtradas --}}
+	<div class="row mb-3">
+		<div class="col-md-6 mb-2">
+			<div class="alert alert-success mb-0">
+				<b>Pagado:</b> S/ {{ number_format($totales['pagado'], 2) }}
+				<small>({{ $totales['clasesPagado'] }} {{ $totales['clasesPagado'] == 1 ? 'clase' : 'clases' }})</small>
+			</div>
+		</div>
+		<div class="col-md-6 mb-2">
+			<div class="alert alert-warning mb-0">
+				<b>Debe:</b> S/ {{ number_format($totales['debe'], 2) }}
+				<small>({{ $totales['clasesDebe'] }} {{ $totales['clasesDebe'] == 1 ? 'clase confirmada' : 'clases confirmadas' }} sin pagar)</small>
+			</div>
+		</div>
+		<div class="col-md-12"><small class="text-muted">Del {{ \Carbon\Carbon::parse($totales['desde'])->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($totales['hasta'])->format('d/m/Y') }}.</small></div>
+	</div>
+@endif
 @if(count($lista) == 0)
 <h3 class="text-warning">No hay horarios con reservas en estas fechas.</h3>
 @else
@@ -14,6 +32,7 @@
 			<th>Estado</th>
 			<th>Confirmó instructor</th>
 			<th>Confirmó admin</th>
+			<th>Pago</th>
 			<th>Operación</th>
 		</tr>
 	</thead>
@@ -25,6 +44,8 @@
 		$empezo  = $inicio->lte($ahora);
 		$urlConfirmar = URL::route($ruta['confirmar'], array($value->horario_id, $value->fecha, 'listar' => 'SI'));
 		$urlInstructor = URL::route($ruta['instructor'], array($value->horario_id, $value->fecha));
+		$urlPagar      = URL::route($ruta['pagar'], array($value->horario_id, $value->fecha));
+		$urlAnularPago = URL::route($ruta['anularpago'], array($value->horario_id, $value->fecha));
 		?>
 		<tr>
 			<td>{{ $i + 1 }}</td>
@@ -54,6 +75,16 @@
 			<td>{{ $value->fechainstructor ? \Carbon\Carbon::parse($value->fechainstructor)->format('d/m/Y H:i') : '-' }}</td>
 			<td>{{ $value->fechaadmin ? \Carbon\Carbon::parse($value->fechaadmin)->format('d/m/Y H:i') : '-' }}</td>
 			<td>
+				@if($value->pago_id)
+					<span class="badge badge-success">PAGADO</span>
+					<br><small>S/ {{ number_format($value->pago_monto, 2) }} · {{ \Carbon\Carbon::parse($value->pago_fecha)->format('d/m/Y') }}</small>
+				@elseif($value->situacion == 'ADMIN CONFIRMADO')
+					<span class="badge badge-warning">POR PAGAR</span>
+				@else
+					-
+				@endif
+			</td>
+			<td>
 				@if($esInstructor)
 					{{-- Instructor: confirma su asistencia desde que empieza la clase --}}
 					@if($value->situacion)
@@ -77,13 +108,19 @@
 				@endif
 				@if($esAdmin)
 					{{-- Administrador: cambiar el instructor de este día (reemplazo), aunque ya esté confirmado --}}
+					{{-- Pago al instructor: solo clases con ADMIN CONFIRMADO --}}
+					@if($value->pago_id)
+						<div class="mt-1">{!! Form::button('<i class="fas fa-undo"></i> Anular pago', array('onclick' => 'modal (\''.$urlAnularPago.'\', \'Anular pago\', this);', 'class' => 'btn btn-sm btn-outline-danger')) !!}</div>
+					@elseif($value->situacion == 'ADMIN CONFIRMADO')
+						<div class="mt-1">{!! Form::button('<i class="fas fa-money-bill-wave"></i> Pagar', array('onclick' => 'modal (\''.$urlPagar.'\', \'Pagar al instructor\', this);', 'class' => 'btn btn-sm btn-outline-success')) !!}</div>
+					@endif
 					<div class="mt-1">{!! Form::button('<i class="fas fa-user-edit"></i> Cambiar instructor', array('onclick' => 'modal (\''.$urlInstructor.'\', \'Cambiar instructor\', this);', 'class' => 'btn btn-sm btn-outline-primary')) !!}</div>
 				@endif
 			</td>
 		</tr>
 		{{-- Clientes que reservaron este horario ese día --}}
 		<tr class="fila-reservas" data-clave="{{ $clave }}" style="display: none;">
-			<td colspan="11" class="text-left">
+			<td colspan="12" class="text-left">
 				<table class="table table-sm table-bordered mb-0">
 					<thead>
 						<tr><th>Lugar</th><th>Cliente</th><th>Asistencia</th></tr>

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 
 use App\Horario;
 use App\Horarioreemplazo;
+use App\Pagoinstructor;
 use App\Instructor;
 use App\Reserva;
 use App\Sucursal;
@@ -36,6 +37,8 @@ class ValidarHorarioController extends Controller
         'index'     => 'validarhorario.index',
         'confirmar' => 'validarhorario.confirmar',
         'instructor' => 'validarhorario.instructor',
+        'pagar'      => 'validarhorario.pagar',
+        'anularpago' => 'validarhorario.anularpago',
     );
 
     public function __construct()
@@ -112,6 +115,12 @@ class ValidarHorarioController extends Controller
                 $join->on('validahorario.horario_id', '=', 'reserva.horario_id')
                     ->on('validahorario.fecha', '=', DB::raw('DATE(reserva.fecha)'));
             })
+            // Pago al instructor de esa clase (el vigente, no anulado)
+            ->leftJoin('pagoinstructor', function ($join) {
+                $join->on('pagoinstructor.horario_id', '=', 'reserva.horario_id')
+                    ->on('pagoinstructor.fecha', '=', DB::raw('DATE(reserva.fecha)'))
+                    ->whereNull('pagoinstructor.deleted_at');
+            })
             ->whereNull('reserva.deleted_at')
             ->whereBetween(DB::raw('DATE(reserva.fecha)'), array($desde, $hasta))
             ->select(
@@ -127,7 +136,11 @@ class ValidarHorarioController extends Controller
                 DB::raw('COUNT(reserva.id) as total'),
                 DB::raw('MAX(validahorario.situacion) as situacion'),
                 DB::raw('MAX(validahorario.fechainstructor) as fechainstructor'),
-                DB::raw('MAX(validahorario.fechaadmin) as fechaadmin')
+                DB::raw('MAX(validahorario.fechaadmin) as fechaadmin'),
+                DB::raw('MAX(instructor.tarifa) as tarifa'),
+                DB::raw('MAX(pagoinstructor.id) as pago_id'),
+                DB::raw('MAX(pagoinstructor.monto) as pago_monto'),
+                DB::raw('MAX(pagoinstructor.fechapago) as pago_fecha')
             )
             ->groupBy(DB::raw('DATE(reserva.fecha)'), 'reserva.horario_id', 'horario.horainicio', 'horario.horafin',
                 'horario.instructor_id', 'horarioreemplazo.instructor_id', 'horarioreemplazo.id', 'clase.nombre', 'sucursal.nombre', 'instructor.sobrenombre', 'instructor.nombres')
@@ -144,6 +157,8 @@ class ValidarHorarioController extends Controller
         if (!is_null($sucursal)) {
             $consulta->where('horario.sucursal_id', '=', $sucursal);
         }
+        // Para los totales del instructor: mismas fechas, sede e instructor, sin el filtro de estado
+        $sinEstado = clone $consulta;
         if ($estado == 'PENDIENTE') {
             $consulta->whereNull('validahorario.id');
         } elseif (!is_null($estado)) {
@@ -170,7 +185,22 @@ class ValidarHorarioController extends Controller
         $ahora            = \Carbon\Carbon::now();
         $ruta             = $this->rutas;
         $titulo_confirmar = $this->tituloConfirmar;
-        return view($this->folderview . '.list')->with(compact('lista', 'clientes', 'entidad', 'ruta', 'titulo_confirmar', 'esInstructor', 'esAdmin', 'ahora'));
+        // Instructor: total pagado y lo que se le debe (clases con ADMIN CONFIRMADO aún no pagadas, a su tarifa)
+        $totales = null;
+        if ($esInstructor) {
+            $clases  = $sinEstado->get();
+            $pagadas = $clases->filter(function ($c) { return $c->pago_id; });
+            $debe    = $clases->filter(function ($c) { return !$c->pago_id && $c->situacion == self::ADMIN_CONFIRMADO; });
+            $totales = array(
+                'pagado'       => (float) $pagadas->sum('pago_monto'),
+                'clasesPagado' => $pagadas->count(),
+                'debe'         => (float) $debe->sum('tarifa'),
+                'clasesDebe'   => $debe->count(),
+                'desde'        => $desde,
+                'hasta'        => $hasta,
+            );
+        }
+        return view($this->folderview . '.list')->with(compact('lista', 'clientes', 'entidad', 'ruta', 'titulo_confirmar', 'esInstructor', 'esAdmin', 'ahora', 'totales'));
     }
 
     /**
@@ -299,6 +329,112 @@ class ValidarHorarioController extends Controller
             $reemplazo->save();
         });
         return is_null($error) ? "OK" : $error;
+    }
+
+    /**
+     * (Administrador) Modal para pagar al instructor una clase con ADMIN CONFIRMADO, o para anular su pago
+     */
+    public function pagar($horarioId, $fecha)
+    {
+        return $this->modalPago($horarioId, $fecha, 'PAGAR');
+    }
+
+    public function anularPago($horarioId, $fecha)
+    {
+        return $this->modalPago($horarioId, $fecha, 'ANULAR');
+    }
+
+    private function modalPago($horarioId, $fecha, $modo)
+    {
+        $horario = Horario::find($horarioId);
+        $error   = $this->errorPago(Auth::user(), $horario, $fecha, $modo);
+        $entidad = 'Validahorario';
+        $instructor = $horario ? Instructor::withTrashed()->find(Horarioreemplazo::instructorDelDia($horario, $fecha)) : null;
+        $pago    = $horario ? Pagoinstructor::deClase($horario->id, $fecha) : null;
+        $hoy     = \Carbon\Carbon::today()->format('Y-m-d');
+        $ruta    = $modo == 'PAGAR' ? 'validarhorario.pagarstore' : 'validarhorario.anularpagostore';
+        $formData = array('route' => $ruta, 'method' => 'POST', 'class' => 'form-horizontal', 'id' => 'formMantenimiento' . $entidad, 'autocomplete' => 'off');
+        $boton    = $modo == 'PAGAR' ? 'Registrar pago' : 'Anular pago';
+        return view($this->folderview . '.pago')->with(compact('horario', 'fecha', 'modo', 'error', 'instructor', 'pago', 'hoy', 'formData', 'entidad', 'boton'));
+    }
+
+    /** (Administrador) Registra el pago de la clase al instructor que la dictó ese día */
+    public function pagarStore(Request $request)
+    {
+        $user    = Auth::user();
+        $horario = Horario::find($request->input('horario_id'));
+        $fecha   = $request->input('fecha');
+        $error   = $this->errorPago($user, $horario, $fecha, 'PAGAR');
+        if ($error) {
+            return json_encode(array('monto' => array($error)));
+        }
+        $validacion = \Validator::make($request->all(),
+            array('monto' => 'required|numeric|min:0', 'fechapago' => 'required|date_format:Y-m-d', 'observacion' => 'nullable|max:255'),
+            array(
+                'monto.required'        => 'Debe ingresar el monto',
+                'monto.numeric'         => 'El monto debe ser un número',
+                'monto.min'             => 'El monto no puede ser negativo',
+                'fechapago.required'    => 'Debe ingresar la fecha de pago',
+                'fechapago.date_format' => 'La fecha de pago no es válida',
+                'observacion.max'       => 'La observación es demasiado larga',
+            ));
+        if ($validacion->fails()) {
+            return $validacion->messages()->toJson();
+        }
+        $error = DB::transaction(function () use ($request, $user, $horario, $fecha) {
+            $pago = new Pagoinstructor();
+            $pago->horario_id    = $horario->id;
+            $pago->fecha         = $fecha;
+            $pago->instructor_id = Horarioreemplazo::instructorDelDia($horario, $fecha);
+            $pago->monto         = $request->input('monto');
+            $pago->fechapago     = $request->input('fechapago');
+            $pago->observacion   = $request->input('observacion');
+            $pago->usuario_id    = $user->id;
+            $pago->save();
+        });
+        return is_null($error) ? "OK" : $error;
+    }
+
+    /** (Administrador) Anula el pago de la clase (queda registrado con deleted_at) */
+    public function anularPagoStore(Request $request)
+    {
+        $user    = Auth::user();
+        $horario = Horario::find($request->input('horario_id'));
+        $fecha   = $request->input('fecha');
+        $error   = $this->errorPago($user, $horario, $fecha, 'ANULAR');
+        if ($error) {
+            return json_encode(array('monto' => array($error)));
+        }
+        $error = DB::transaction(function () use ($user, $horario, $fecha) {
+            $pago = Pagoinstructor::deClase($horario->id, $fecha);
+            $pago->usuarioanula_id = $user->id;
+            $pago->save();
+            $pago->delete();
+        });
+        return is_null($error) ? "OK" : $error;
+    }
+
+    /** Motivo por el que no se puede pagar (o anular el pago de) la clase, o null si se puede */
+    private function errorPago($user, $horario, $fecha, $modo)
+    {
+        if (!$this->esAdmin($user)) {
+            return 'Solo el administrador puede registrar pagos a instructores.';
+        }
+        if (!$horario || !$fecha || !\Carbon\Carbon::hasFormat($fecha, 'Y-m-d')) {
+            return 'El horario no existe.';
+        }
+        $pago = Pagoinstructor::deClase($horario->id, $fecha);
+        if ($modo == 'ANULAR') {
+            return $pago ? null : 'Esta clase no tiene un pago registrado.';
+        }
+        if ($pago) {
+            return 'Esta clase ya está pagada.';
+        }
+        $validacion = Validahorario::where('horario_id', '=', $horario->id)->where('fecha', '=', $fecha)->first();
+        if (!$validacion || $validacion->situacion != self::ADMIN_CONFIRMADO) {
+            return 'Solo se pagan clases con ADMIN CONFIRMADO.';
+        }
+        return null;
     }
 
     /**

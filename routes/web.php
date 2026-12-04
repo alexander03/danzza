@@ -227,6 +227,11 @@ Route::group(['middleware' => 'auth'], function () {
     /* Cambiar el instructor de un horario en una fecha (reemplazo), solo administrador */
     Route::get('validarhorario/instructor/{horario}/{fecha}', 'ValidarHorarioController@instructor')->name('validarhorario.instructor');
     Route::post('validarhorario/instructor', 'ValidarHorarioController@instructorStore')->name('validarhorario.instructorstore');
+    /* Pago al instructor por clase (solo administrador) */
+    Route::get('validarhorario/pagar/{horario}/{fecha}', 'ValidarHorarioController@pagar')->name('validarhorario.pagar');
+    Route::post('validarhorario/pagar', 'ValidarHorarioController@pagarStore')->name('validarhorario.pagarstore');
+    Route::get('validarhorario/anularpago/{horario}/{fecha}', 'ValidarHorarioController@anularPago')->name('validarhorario.anularpago');
+    Route::post('validarhorario/anularpago', 'ValidarHorarioController@anularPagoStore')->name('validarhorario.anularpagostore');
 
     /* CONFIGURACION */
     Route::post('configuracion/buscar', 'ConfiguracionController@buscar')->name('configuracion.buscar');
