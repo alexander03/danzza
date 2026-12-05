@@ -5,6 +5,8 @@
 ?>
 <div id="divMensajeError{!! $entidad !!}"></div>
 {!! Form::open($formData) !!}
+	{{-- listar=SI: al guardar (pagar o anular) se vuelve a cargar el listado --}}
+	{!! Form::hidden('listar', 'SI', array('id' => 'listar')) !!}
 	{!! Form::hidden('horario_id', $horario ? $horario->id : '', array('id' => 'horario_id')) !!}
 	{!! Form::hidden('fecha', $fecha, array('id' => 'fecha')) !!}
 	<div class="row">
