@@ -53,14 +53,16 @@
         }
 
         .planes-wrap {
-            --primary: #dfff00;
-            --primary-dark: #a9c900;
-            --light: #f1f0ed;
-            --charcoal: #6e7378;
-            --line: #d3d2cd;
+            --primary: #f3e9d7;
+            --primary-dark: #94795e;
+            --card: #94795e;
+            --tan: #ccb38a;
+            --light: #fefdfb;
+            --charcoal: #3a2b1c;
+            --line: #e6dccb;
             --text: #ffffff;
-            --muted: #a7a7a7;
-            --muted-dark: #6b6b68;
+            --muted: #efe6d8;
+            --muted-dark: #6b5a48;
 
             display: flex;
             flex-direction: column;
@@ -90,7 +92,7 @@
         .planes-header h1 span {
             padding: 0 10px;
             border-radius: 8px;
-            background: var(--charcoal);
+            background: var(--card);
             color: var(--primary);
         }
 
@@ -98,7 +100,7 @@
             margin-top: 12px;
             font-size: 18px;
             font-weight: 700;
-            color: #6f8a00;
+            color: var(--card);
             text-transform: uppercase;
             letter-spacing: 3px;
         }
@@ -135,7 +137,7 @@
             padding: 22px;
             border: 1px solid rgba(255, 255, 255, .08);
             border-radius: 18px;
-            background: var(--charcoal);
+            background: var(--card);
             color: var(--text);
             box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
         }
@@ -175,7 +177,7 @@
         .plan-card ul {
             margin: 0;
             padding-left: 18px;
-            color: #ddd;
+            color: #f3ece3;
         }
 
         .plan-card li {
@@ -203,7 +205,7 @@
             padding: 2px 10px;
             border-radius: 20px;
             background: var(--primary);
-            color: #070707;
+            color: var(--charcoal);
             font-size: 11px;
             font-weight: 800;
             letter-spacing: 1px;
@@ -222,8 +224,8 @@
             gap: 8px;
             border: none;
             border-radius: 12px;
-            background: linear-gradient(90deg, #dfff00, #a9d000);
-            color: #070707;
+            background: var(--primary);
+            color: var(--charcoal);
             font-size: 14px;
             font-weight: 800;
             text-decoration: none !important;
@@ -232,7 +234,7 @@
         }
 
         .planes-wrap .btn-dz:hover {
-            box-shadow: 0 8px 30px rgba(223, 255, 0, .30);
+            box-shadow: 0 8px 30px rgba(58, 43, 28, .25);
         }
 
         /* Mismo estilo que el botón "Cambiar plan" (btn-dz btn-dz-outline) de planes.blade.php */
@@ -243,8 +245,8 @@
         }
 
         .planes-wrap .btn-dz.btn-dz-outline:hover {
-            background: linear-gradient(90deg, #dfff00, #a9d000);
-            color: #070707;
+            background: var(--primary);
+            color: var(--charcoal);
         }
 
 
@@ -254,7 +256,7 @@
 
         .planes-footer {
             border-top: 1px solid var(--line);
-            background: #e6e5e1;
+            background: var(--tan);
             padding: 30px 20px;
         }
 
@@ -290,7 +292,7 @@
             padding-left: 18px;
             font-size: 13px;
             line-height: 1.6;
-            color: #4a4a47;
+            color: var(--charcoal);
         }
 
         .terminos li::before {
@@ -329,10 +331,10 @@
             width: 100%;
             max-width: 360px;
             padding: 32px 24px 24px;
-            border-top: 4px solid var(--primary);
+            border-top: 4px solid #94795e;
             border-radius: 20px;
-            background: #f1f0ed;
-            color: #2b2c2c;
+            background: #fefdfb;
+            color: #3a2b1c;
             box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
             text-align: center;
             transform: scale(.85);
@@ -351,7 +353,7 @@
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            background: #2b2c2c;
+            background: #94795e;
             color: var(--primary);
             font-size: 28px;
         }
@@ -365,7 +367,7 @@
         .alerta-texto {
             margin-top: 8px;
             font-size: 14px;
-            color: #6b6b68;
+            color: #6b5a48;
         }
 
         .alerta-acciones {
@@ -387,23 +389,23 @@
 
         .alerta-cancelar {
             border: none;
-            background: #2b2c2c;
+            background: #3a2b1c;
             color: #ffffff;
         }
 
         .alerta-cancelar:hover {
-            background: #3a3b3b;
+            background: #2a1f14;
             color: var(--primary);
         }
 
         .alerta-aceptar {
             border: none;
-            background: linear-gradient(90deg, #dfff00, #a9d000);
-            color: #070707;
+            background: #94795e;
+            color: #ffffff;
         }
 
         .alerta-aceptar:hover {
-            box-shadow: 0 6px 20px rgba(169, 208, 0, .45);
+            box-shadow: 0 6px 20px rgba(58, 43, 28, .30);
         }
 
 
@@ -419,7 +421,7 @@
             padding: 10px 22px;
             border: none;
             border-radius: 12px;
-            background: var(--charcoal);
+            background: var(--card);
             color: var(--primary);
             font-size: 14px;
             font-weight: 800;
@@ -477,8 +479,8 @@
             margin-bottom: 16px;
             padding: 10px 14px;
             border-radius: 12px;
-            background: #e6e5e1;
-            color: #4a4a47;
+            background: #f3ece3;
+            color: var(--charcoal);
             font-size: 14px;
         }
 
@@ -495,7 +497,7 @@
             padding: 18px 20px;
             border: 1px solid rgba(255, 255, 255, .08);
             border-radius: 16px;
-            background: var(--charcoal);
+            background: var(--card);
             color: var(--text);
             text-align: left;
         }
@@ -504,7 +506,7 @@
         button.hz-opcion:hover { border-color: var(--primary); }
 
         .hz-opcion strong { display: block; font-size: 19px; }
-        .hz-opcion small { display: block; margin-top: 4px; color: #ddd; }
+        .hz-opcion small { display: block; margin-top: 4px; color: #f3ece3; }
 
         .hz-opcion .hz-estado {
             display: inline-block;
@@ -512,17 +514,17 @@
             font-size: 12px;
             font-weight: 800;
             letter-spacing: 1px;
-            color: #22c55e;
+            color: #c6f6d5;
         }
 
-        .hz-opcion .hz-estado.lleno { color: #ef4444; }
+        .hz-opcion .hz-estado.lleno { color: #ffc9c9; }
 
         .hz-modos {
             display: inline-flex;
             margin-bottom: 16px;
             padding: 4px;
             border-radius: 14px;
-            background: var(--charcoal);
+            background: var(--card);
         }
 
         .hz-modo {
@@ -535,7 +537,7 @@
             cursor: pointer;
         }
 
-        .hz-modo.activo { background: var(--primary); color: #070707; }
+        .hz-modo.activo { background: var(--primary); color: var(--charcoal); }
 
         .hz-dias {
             display: flex;
@@ -550,16 +552,16 @@
             padding: 10px 0;
             border: 1px solid rgba(255, 255, 255, .08);
             border-radius: 14px;
-            background: var(--charcoal);
+            background: var(--card);
             color: #fff;
             text-align: center;
             cursor: pointer;
         }
 
-        .hz-dia span { display: block; font-size: 12px; color: #ddd; }
+        .hz-dia span { display: block; font-size: 12px; color: #f3ece3; }
         .hz-dia strong { display: block; font-size: 22px; }
-        .hz-dia.activo { border-color: var(--primary); background: var(--primary); color: #070707; }
-        .hz-dia.activo span { color: #070707; }
+        .hz-dia.activo { border-color: var(--primary); background: var(--primary); color: var(--charcoal); }
+        .hz-dia.activo span { color: var(--charcoal); }
 
         .hz-rango {
             display: none;

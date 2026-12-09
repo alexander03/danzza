@@ -34,26 +34,32 @@
             --light: #f1f0ed;
         }
         .modal-title{
-            color: #161615;
+            color: #ffffff;
         }
         .modal-header{
-            background-color: #dfff00;
+            background-color: #94795e;
+        }
+
+        .modal-header .close {
+            color: #ffffff;
+            opacity: .9;
+            text-shadow: none;
         }
         .modal-body{
-            background-color: var(--light);
+            background-color: #fefdfb;
         }
         .modal-body .form-control{
             height: 40px;
         }
         .btn-primary{
-            background-color: #dfff00;
-            color: #161615;
+            background-color: #94795e;
+            color: #ffffff;
             height: 40px;
             font-size: 17px;
         }
         .btn-default{
-            background-color: #161615;
-            color: #dfff00;
+            background-color: #3a2b1c;
+            color: #f3e9d7;
             height: 40px;
             font-size: 17px;
         }
