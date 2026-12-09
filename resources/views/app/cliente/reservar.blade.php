@@ -42,7 +42,7 @@
     $congelado = $congelamiento && \Carbon\Carbon::parse($congelamiento->fechainicio)->lte(\Carbon\Carbon::today());
     $bloqueoPlan = ($planActivo && $cliente->id != 39) ? \App\Congelamiento::bloqueoReserva($cliente, \Carbon\Carbon::today()->format('Y-m-d')) : null;
     $puedeReservar = $planActivo && $creditos >= 1 && !$bloqueoPlan;
-    // Plan vencido: no se muestran los pasos para reservar, solo el aviso (el usuario especial 39 no tiene esta restricción)
+    // Plan vencido: aviso en rojo; se pueden ver los horarios pero no reservar (el usuario especial 39 no tiene esta restricción)
     $planVencido = $planActivo && $cliente->id != 39 && !$congelado && $cliente->estadoPlan() === 'PLAN VENCIDO';
     $pagoVencido = $planVencido ? \App\Congelamiento::pagoVigente($cliente) : null;
     $sedes = Sucursal::all();
@@ -493,7 +493,7 @@
         </div>
     @endif
 
-    @if (!$planVencido)
+        {{-- Con el plan vencido se ven las sedes y los horarios, pero no se puede reservar (puedeReservar = false) --}}
         {{-- PASO 1: SEDE --}}
         <section class="paso activo" data-paso="1">
             <div class="paso-num">Paso 1 de 3</div>
@@ -623,7 +623,6 @@
                 </span>
             </div>
         </section>
-    @endif
 
 @endsection
 
