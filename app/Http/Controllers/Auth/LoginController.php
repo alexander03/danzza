@@ -66,6 +66,14 @@ class LoginController extends Controller
      */
     protected function authenticated(Request $request, $user)
     {
+        // Usuario inactivo (p. ej. instructor inactivado): no puede ingresar
+        if ((string) $user->isactive === '0') {
+            $this->guard()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            return redirect('/login')->withInput($request->only('login'))
+                ->withErrors(array('login' => 'Tu usuario está inactivo. Comunícate con el administrador.'));
+        }
         if ($user->usertype_id == 1) {
             $this->finalizarReservasPasadas();
         }

@@ -201,7 +201,7 @@ class HorarioController extends Controller
         $entidad  = 'Horario';
         $horario = null;
         $formData = array('horario.store');
-        $cboInstructor = array('' => '--Seleccione--') + $this->listaInstructores();
+        $cboInstructor = array('' => '--Seleccione--') + $this->listaInstructores(true);
         $cboSucursal = array('' => '--Seleccione--') + Sucursal::orderBy('nombre','asc')->pluck('nombre','id')->toArray();
         $cboClase = array('' => '--Seleccione--') + Clase::orderBy('nombre','asc')->pluck('nombre','id')->toArray();
         $formData = array('route' => $formData, 'class' => 'form-horizontal', 'id' => 'formMantenimiento' . $entidad, 'autocomplete' => 'off');
@@ -288,7 +288,7 @@ class HorarioController extends Controller
         $formData = array('horario.update', $id);
         $formData = array('route' => $formData, 'method' => 'PUT', 'class' => 'form-horizontal', 'id' => 'formMantenimiento' . $entidad, 'autocomplete' => 'off');
         $boton    = 'Modificar';
-        $cboInstructor = array('' => '--Seleccione--') + $this->listaInstructores();
+        $cboInstructor = array('' => '--Seleccione--') + $this->listaInstructores(true, $horario ? $horario->instructor_id : null);
         $cboSucursal = array('' => '--Seleccione--') + Sucursal::orderBy('nombre','asc')->pluck('nombre','id')->toArray();
         $cboClase = array('' => '--Seleccione--') + Clase::orderBy('nombre','asc')->pluck('nombre','id')->toArray();
         // Reservas activas desde hoy: el formulario avisa si el nuevo rango de vigencia las deja fuera
@@ -469,10 +469,19 @@ class HorarioController extends Controller
     /**
      * Instructores para los combos: id => "NOMBRES APELLIDOPATERNO APELLIDOMATERNO"
      */
-    private function listaInstructores()
+    private function listaInstructores($soloActivos = false, $incluirId = null)
     {
-        // Instructor por su sobrenombre (si no tiene, sus nombres)
+        // Instructor por su sobrenombre (si no tiene, sus nombres). Para crear/editar horarios solo los activos,
+        // más el instructor actual del horario para no perderlo al editar. El filtro del listado muestra todos.
         return Instructor::select('id', DB::raw("COALESCE(NULLIF(sobrenombre, ''), nombres) as texto"))
+            ->where(function ($q) use ($soloActivos, $incluirId) {
+                if ($soloActivos) {
+                    $q->where('situacion', '=', Instructor::ACTIVO);
+                    if ($incluirId) {
+                        $q->orWhere('id', '=', $incluirId);
+                    }
+                }
+            })
             ->orderBy('texto', 'asc')
             ->pluck('texto', 'id')
             ->toArray();

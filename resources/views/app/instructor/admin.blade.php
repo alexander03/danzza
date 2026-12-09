@@ -35,6 +35,10 @@
 								{!! Form::label('nombre', 'Nombre') !!}
 								{!! Form::text('nombre', '', array('class' => 'form-control ', 'id' => 'nombre')) !!}
 							</div>
+							<div class="col-lg-2 col-md-2  form-group">
+								{!! Form::label('situacion', 'Situación') !!}
+								{!! Form::select('situacion', array('' => '--Todos--', 'ACTIVO' => 'Activos', 'INACTIVO' => 'Inactivos'), '', array('class' => 'form-control', 'id' => 'situacion', 'onchange' => 'buscar(\''.$entidad.'\')')) !!}
+							</div>
 							<div class="col-lg-2 col-md-2  form-group" style="min-width: 150px;">
 								{!! Form::label('nombre', 'Filas a mostrar') !!}
 								{!! Form::selectRange('filas', 1, 30, 10, array('class' => 'form-control input-xs', 'onchange' => 'buscar(\''.$entidad.'\')')) !!}

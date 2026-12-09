@@ -187,6 +187,9 @@ Route::group(['middleware' => 'auth'], function () {
     /* Instructor */
     Route::post('instructor/buscar', 'InstructorController@buscar')->name('instructor.buscar');
     Route::get('instructor/eliminar/{id}/{listarluego}', 'InstructorController@eliminar')->name('instructor.eliminar');
+    /* Inactivar / activar instructor y su usuario */
+    Route::get('instructor/estado/{id}/{listarluego}', 'InstructorController@estado')->name('instructor.estado');
+    Route::post('instructor/estado/{id}', 'InstructorController@estadoStore')->name('instructor.estado.store');
     Route::resource('instructor', 'InstructorController', array('except' => array('show')));
 
     /* PERSONA */

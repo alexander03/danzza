@@ -28,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->prependToGroup('api', 'throttle:60,1');
 
+        // Un usuario inactivo (p. ej. instructor inactivado) pierde la sesión en el siguiente clic
+        $middleware->appendToGroup('web', \App\Http\Middleware\UsuarioActivo::class);
+
         $middleware->redirectUsersTo('/home');
 
         $middleware->preventRequestForgery(except: [

@@ -72,6 +72,11 @@ class ApiServicesController extends Controller
         if (! $token = auth('api')->attempt($credentials)) {
             return response()->json(['error'=>'1','mensaje' => 'Invalid Credentials']);
         }
+        // Usuario inactivo (p. ej. instructor inactivado): no recibe token
+        if ((string) auth('api')->user()->isactive === '0') {
+            auth('api')->logout();
+            return response()->json(['error'=>'1','mensaje' => 'Usuario inactivo']);
+        }
 
         return $this->respondWithToken($token);
     }

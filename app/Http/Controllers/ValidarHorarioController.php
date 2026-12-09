@@ -283,7 +283,10 @@ class ValidarHorarioController extends Controller
         $reemplazo = Horarioreemplazo::where('horario_id', '=', $horario->id)->where('fecha', '=', $fecha)->first();
         $regular   = Instructor::withTrashed()->find($horario->instructor_id);
         $actual    = $reemplazo ? $reemplazo->instructor_id : $horario->instructor_id;
-        $cboInstructor = Instructor::orderBy('sobrenombre', 'asc')->get()
+        // Reemplazo: solo instructores activos (más el asignado ese día, para no perderlo)
+        $cboInstructor = Instructor::where(function ($q) use ($actual) {
+                $q->where('situacion', '=', Instructor::ACTIVO)->orWhere('id', '=', $actual);
+            })->orderBy('sobrenombre', 'asc')->get()
             ->mapWithKeys(function ($i) {
                 return array($i->id => $i->sobrenombre ?: $i->nombres);
             })->all();

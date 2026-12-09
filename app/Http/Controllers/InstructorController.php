@@ -28,6 +28,7 @@ class InstructorController extends Controller
         'delete' => 'instructor.eliminar',
         'search' => 'instructor.buscar',
         'index'  => 'instructor.index',
+        'estado' => 'instructor.estado',
     );
 
 
@@ -54,8 +55,16 @@ class InstructorController extends Controller
         $entidad          = 'Instructor';
         $nombre             = Libreria::getParam($request->input('nombre'));
         $plan             = Libreria::getParam($request->input('plan'));
-        $resultado        = Instructor::where(DB::raw('concat(apellidopaterno,\' \',apellidomaterno,\' \',nombres)'), 'LIKE', '%' . strtoupper($nombre) . '%')->orWhere('documento','like','%'.$nombre.'%')
+        $situacion        = Libreria::getParam($request->input('situacion'));
+        // Nombre o DNI agrupados, para que se combinen bien con el filtro de situación
+        $resultado        = Instructor::where(function ($q) use ($nombre) {
+                $q->where(DB::raw('concat(apellidopaterno,\' \',apellidomaterno,\' \',nombres)'), 'LIKE', '%' . strtoupper($nombre) . '%')
+                    ->orWhere('documento','like','%'.$nombre.'%');
+            })
             ->orderBy('apellidopaterno', 'ASC');
+        if (in_array($situacion, array(Instructor::ACTIVO, Instructor::INACTIVO))) {
+            $resultado->where('situacion', '=', $situacion);
+        }
         if($plan!=""){
             $resultado->where('plan_id','=',$plan);
         }
@@ -72,7 +81,8 @@ class InstructorController extends Controller
         $cabecera[]       = array('valor' => 'Especialidad', 'numero' => '1');
         $cabecera[]       = array('valor' => 'Modalidad', 'numero' => '1');
         $cabecera[]       = array('valor' => 'Tarifa', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Operaciones', 'numero' => '2');
+        $cabecera[]       = array('valor' => 'Situación', 'numero' => '1');
+        $cabecera[]       = array('valor' => 'Operaciones', 'numero' => '3');
 
         $titulo_modificar = $this->tituloModificar;
         $titulo_eliminar  = $this->tituloEliminar;
@@ -90,6 +100,50 @@ class InstructorController extends Controller
         }
         return view($this->folderview . '.list')->with(compact('lista', 'entidad'));
     }
+    /**
+     * Modal para inactivar o activar al instructor (y a su usuario)
+     */
+    public function estado($id, $listarLuego)
+    {
+        $instructor = Instructor::find($id);
+        if (!$instructor) {
+            return 'El instructor no existe.';
+        }
+        $listar   = Libreria::obtenerParametro($listarLuego) ?: 'NO';
+        $accion   = $instructor->activo() ? 'INACTIVAR' : 'ACTIVAR';
+        $error    = $accion == 'INACTIVAR' ? $instructor->motivoNoInactivar() : null;
+        $usuario  = User::where('instructor_id', '=', $instructor->id)->first();
+        $entidad  = 'Instructor';
+        $formData = array('route' => array('instructor.estado.store', $instructor->id), 'method' => 'POST', 'class' => 'form-horizontal', 'id' => 'formMantenimiento' . $entidad, 'autocomplete' => 'off');
+        $boton    = $accion == 'INACTIVAR' ? 'Inactivar' : 'Activar';
+        return view($this->folderview . '.estado')->with(compact('instructor', 'accion', 'error', 'usuario', 'formData', 'entidad', 'boton', 'listar'));
+    }
+
+    /** Inactiva o activa al instructor; su usuario (si tiene) queda igual: inactivo no puede iniciar sesión */
+    public function estadoStore($id)
+    {
+        $instructor = Instructor::find($id);
+        if (!$instructor) {
+            return json_encode(array('situacion' => array('El instructor no existe.')));
+        }
+        $inactivar = $instructor->activo();
+        if ($inactivar) {
+            $motivo = $instructor->motivoNoInactivar();
+            if ($motivo) {
+                return json_encode(array('situacion' => array($motivo)));
+            }
+        }
+        $error = DB::transaction(function () use ($instructor, $inactivar) {
+            $instructor->situacion = $inactivar ? Instructor::INACTIVO : Instructor::ACTIVO;
+            $instructor->save();
+            User::where('instructor_id', '=', $instructor->id)->update(array(
+                'isactive' => $inactivar ? 0 : 1,
+                'state'    => $inactivar ? 'I' : 'H',
+            ));
+        });
+        return is_null($error) ? "OK" : $error;
+    }
+
     /**
      * Display a listing of the resource.
      *

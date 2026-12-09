@@ -16,7 +16,8 @@
 		$contador = $inicio + 1;
 		?>
 		@foreach ($lista as $key => $value)
-		<tr>
+		<?php $inactivo = isset($value->situacion) && $value->situacion === 'INACTIVO'; ?>
+		<tr class="{{ $inactivo ? 'text-muted' : '' }}">
 			<td>{{ $contador }}</td>
 			<td>{{ $value->documento }}</td>
 			<td>{{ $value->apellidopaterno.' '.$value->apellidomaterno.' '.$value->nombres }}</td>
@@ -28,6 +29,20 @@
             <td>{{ $value->especialidad }}</td>
 			<td>{{ $value->modalidad }}</td>
 			<td>S/ {{ $value->tarifa }}</td>
+			<td>
+				@if($inactivo)
+					<span class="badge badge-secondary">INACTIVO</span>
+				@else
+					<span class="badge badge-success">ACTIVO</span>
+				@endif
+			</td>
+			<td>
+				@if($inactivo)
+					{!! Form::button('<div class="fas fa-user-check"></div> Activar', array('onclick' => 'modal (\''.URL::route($ruta["estado"], array($value->id, 'SI')).'\', \'Activar instructor\', this);', 'class' => 'btn btn-sm btn-outline-primary')) !!}
+				@else
+					{!! Form::button('<div class="fas fa-user-slash"></div> Inactivar', array('onclick' => 'modal (\''.URL::route($ruta["estado"], array($value->id, 'SI')).'\', \'Inactivar instructor\', this);', 'class' => 'btn btn-sm btn-outline-secondary')) !!}
+				@endif
+			</td>
 			<td>{!! Form::button('<div class="fas fa-edit"></div> Editar', array('onclick' => 'modal (\''.URL::route($ruta["edit"], array($value->id, 'listar'=>'SI')).'\', \''.$titulo_modificar.'\', this);', 'class' => 'btn btn-sm btn-outline-success')) !!}</td>
             <td>{!! Form::button('<div class="fas fa-trash-alt"></div> Eliminar', array('onclick' => 'modal (\''.URL::route($ruta["delete"], array($value->id, 'SI')).'\', \''.$titulo_eliminar.'\', this);', 'class' => 'btn btn-sm btn-outline-danger')) !!}</td>
 		</tr>
