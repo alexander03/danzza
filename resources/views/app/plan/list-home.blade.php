@@ -7,8 +7,11 @@
         'Las clases no utilizadas no son acumulables ni transferibles.',
         'La vigencia inicia desde la activación del plan.',
         'Los horarios pueden estar sujetos a cambios por motivos operativos.',
-        'Al participar en las actividades de Danzza, autorizas el uso de fotografías y videos en los que aparezcas para fines promocionales y de comunicación de la marca.',
-        'La adquisición de un plan implica la aceptación de estos términos y condiciones.',
+        'DANZZA CLUB se reserva el derecho de realizar cambios de instructor y ajustes en la programación de clases, procurando comunicar oportunamente cualquier modificación.',
+        'Algunos planes pueden presentar restricciones de acceso a determinadas disciplinas o sesiones, de acuerdo con los beneficios incluidos y las condiciones de cada membresía.',
+        'El acceso a clases de aforo limitado o con requerimientos especiales puede estar sujeto a disponibilidad de cupos y condiciones específicas del plan contratado.',
+        'Al participar en las actividades de DANZZA CLUB, autorizas el uso de fotografías y videos en los que aparezcas para fines promocionales y de comunicación de la marca.',
+        'La adquisición de cualquier plan implica la aceptación de estos términos y condiciones.',
     ];
 
     $urlElegir = Route::has('login') ? route('login') : '#';
@@ -280,7 +283,9 @@
             color: var(--primary-dark);
         }
 
+        /* Términos numerados (1, 2, 3...) */
         .terminos ul {
+            counter-reset: termino;
             list-style: none;
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -288,18 +293,27 @@
         }
 
         .terminos li {
+            counter-increment: termino;
             position: relative;
-            padding-left: 18px;
+            padding-left: 24px;
             font-size: 13px;
             line-height: 1.6;
             color: var(--charcoal);
         }
 
         .terminos li::before {
-            content: "•";
+            content: counter(termino) ".";
             position: absolute;
             left: 0;
             color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .terminos-gracias {
+            margin: 18px 0 0;
+            text-align: center;
+            font-weight: 700;
+            color: var(--charcoal);
         }
 
 
@@ -507,6 +521,7 @@
 
         .hz-opcion strong { display: block; font-size: 19px; }
         .hz-opcion small { display: block; margin-top: 4px; color: #f3ece3; }
+        .hz-opcion .hz-clase { display: block; margin-top: 6px; font-size: 17px; font-weight: 700; color: #fff; }
 
         .hz-opcion .hz-estado {
             display: inline-block;
@@ -773,12 +788,13 @@
 
 <footer class="planes-footer">
     <div class="terminos">
-        <h2><i class="fa-solid fa-file-contract"></i> TÉRMINOS Y CONDICIONES</h2>
+        <h2><i class="fa-solid fa-file-contract"></i> TÉRMINOS Y CONDICIONES – DANZZA CLUB</h2>
         <ul>
             @foreach ($terminos as $termino)
                 <li>{{ $termino }}</li>
             @endforeach
         </ul>
+        <p class="terminos-gracias">¡Gracias por ser parte de la Comunidad DANZZA!</p>
     </div>
 </footer>
 
@@ -927,7 +943,7 @@
                             .append($('<span class="hz-estado"></span>')
                                 .text(libres > 0 ? 'DISPONIBLE' : 'LLENO')
                                 .toggleClass('lleno', libres <= 0))
-                            .append(h.clase_nombre ? $('<small></small>').text(h.clase_nombre) : '')
+                            .append(h.clase_nombre ? $('<span class="hz-clase"></span>').text(h.clase_nombre) : '')
                             .append($('<small></small>').text(h.instructor || 'Instructor no asignado'))
                             .append($('<small></small>').text(libres + '/' + h.capacidad + ' lugares' + (rango ? ' (día más lleno)' : '')))
                             .append(rango ? $('<small></small>').text(h.diasTexto + ' · ' + h.diasEnRango + (h.diasEnRango === 1 ? ' clase' : ' clases') + ' en el rango') : '')

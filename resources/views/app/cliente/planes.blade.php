@@ -28,8 +28,11 @@
         'Las clases no utilizadas no son acumulables ni transferibles.',
         'La vigencia inicia desde la activación del plan.',
         'Los horarios pueden estar sujetos a cambios por motivos operativos.',
-        'Al participar en las actividades de Danzza, autorizas el uso de fotografías y videos en los que aparezcas para fines promocionales y de comunicación de la marca.',
-        'La adquisición de un plan implica la aceptación de estos términos y condiciones.',
+        'DANZZA CLUB se reserva el derecho de realizar cambios de instructor y ajustes en la programación de clases, procurando comunicar oportunamente cualquier modificación.',
+        'Algunos planes pueden presentar restricciones de acceso a determinadas disciplinas o sesiones, de acuerdo con los beneficios incluidos y las condiciones de cada membresía.',
+        'El acceso a clases de aforo limitado o con requerimientos especiales puede estar sujeto a disponibilidad de cupos y condiciones específicas del plan contratado.',
+        'Al participar en las actividades de DANZZA CLUB, autorizas el uso de fotografías y videos en los que aparezcas para fines promocionales y de comunicación de la marca.',
+        'La adquisición de cualquier plan implica la aceptación de estos términos y condiciones.',
     ];
 @endphp
 
@@ -178,7 +181,9 @@
         color: var(--primary);
     }
 
+    /* Términos numerados (1, 2, 3...) */
     .terminos ul {
+        counter-reset: termino;
         display: grid;
         grid-template-columns: repeat(2, 1fr);
         gap: 10px 40px;
@@ -188,18 +193,26 @@
     }
 
     .terminos li {
+        counter-increment: termino;
         position: relative;
-        padding-left: 18px;
+        padding-left: 24px;
         color: #ddd;
         font-size: 13px;
         line-height: 1.6;
     }
 
     .terminos li::before {
-        content: "•";
+        content: counter(termino) ".";
         position: absolute;
         left: 0;
         color: var(--primary);
+        font-weight: 700;
+    }
+
+    .terminos-gracias {
+        margin: 18px 0 0;
+        text-align: center;
+        font-weight: 700;
     }
 
     @media (max-width: 768px) {
@@ -382,12 +395,13 @@
     </div>
 
     <div class="card-dz terminos">
-        <h2><i class="fa-solid fa-file-contract"></i> TÉRMINOS Y CONDICIONES</h2>
+        <h2><i class="fa-solid fa-file-contract"></i> TÉRMINOS Y CONDICIONES – DANZZA CLUB</h2>
         <ul>
             @foreach ($terminos as $termino)
                 <li>{{ $termino }}</li>
             @endforeach
         </ul>
+        <p class="terminos-gracias">¡Gracias por ser parte de la Comunidad DANZZA!</p>
     </div>
 
     <a href="{{ route('cliente.home') }}" class="volver">
