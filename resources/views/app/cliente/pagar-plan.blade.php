@@ -217,6 +217,56 @@
         box-shadow: 0 6px 20px rgba(37, 211, 102, .40) !important;
     }
 
+    /* Popup "Tienes XX días para disfrutar tu plan" (tras enviar el pago) */
+    .dias-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(58, 43, 28, .55);
+    }
+
+    .dias-box {
+        width: 100%;
+        max-width: 360px;
+        padding: 28px 24px 22px;
+        border-radius: 18px;
+        background: var(--card);
+        color: #ffffff;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+    }
+
+    .dias-box .dias-icono {
+        font-size: 34px;
+        color: var(--primary);
+    }
+
+    .dias-box h3 {
+        margin: 12px 0 6px;
+        font-size: 20px;
+        font-weight: 800;
+        color: #ffffff;
+    }
+
+    .dias-box p {
+        margin: 0 0 18px;
+        color: var(--primary);
+    }
+
+    .dias-box .btn-dz {
+        background: var(--primary);
+        color: var(--charcoal) !important;
+    }
+
+    .dias-box .dias-numero {
+        font-size: 26px;
+        font-weight: 800;
+    }
+
     @media (max-width: 768px) {
         .pago-grid {
             grid-template-columns: 1fr;
@@ -314,5 +364,19 @@
             </div>
         @endif
     </div>
+
+    @if (session('diasPlan'))
+        {{-- Se muestra una sola vez, justo después de enviar el pago --}}
+        <div class="dias-overlay" id="diasPlan" onclick="if (event.target === this) this.remove();">
+            <div class="dias-box">
+                <div class="dias-icono"><i class="fa-regular fa-calendar-check"></i></div>
+                <h3>¡Tienes <span class="dias-numero">{{ session('diasPlan') }}</span> días para disfrutar tu plan!</h3>
+                <p>Plan {{ $plan->nombre }}</p>
+                <button type="button" class="btn-dz" onclick="document.getElementById('diasPlan').remove();">
+                    ENTENDIDO
+                </button>
+            </div>
+        </div>
+    @endif
 
 @endsection

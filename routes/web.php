@@ -154,6 +154,9 @@ Route::group(['middleware' => 'auth'], function () {
     /* Asignar plan a un cliente sin plan (administrador): registra el pago PENDIENTE */
     Route::get('cliente/asignarplan/{id}/{listarluego}', 'ClienteController@asignarPlan')->name('cliente.asignarplan');
     Route::post('cliente/asignarplan/{id}', 'ClienteController@asignarPlanStore')->name('cliente.asignarplan.store');
+    /* Cambiar el plan vigente de un cliente (administrador): pago ya validado, ajusta clases y vencimiento */
+    Route::get('cliente/cambiarplan/{id}/{listarluego}', 'ClienteController@cambiarPlan')->name('cliente.cambiarplan');
+    Route::post('cliente/cambiarplan/{id}', 'ClienteController@cambiarPlanStore')->name('cliente.cambiarplan.store');
     /* Congelar / descongelar el plan de un cliente (administrador) */
     Route::get('cliente/congelar/{id}/{listarluego}', 'ClienteController@congelar')->name('cliente.congelar');
     Route::post('cliente/congelar/{id}', 'ClienteController@congelarStore')->name('cliente.congelar.store');

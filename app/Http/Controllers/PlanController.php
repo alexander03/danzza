@@ -8,6 +8,7 @@ use Validator;
 use App\Http\Requests;
 use App\Plan;
 use App\Clase;
+use App\Planlimite;
 use App\Librerias\Libreria;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
@@ -101,15 +102,67 @@ class PlanController extends Controller
         return view($this->folderview.'.admin')->with(compact('entidad', 'title', 'titulo_registrar', 'ruta', 'cboClase'));
     }
 
-    /** Restricciones del plan: clases que incluye y clase con costo y máximo propios */
+    /** Restricciones del plan: clases que incluye */
     private function asignarRestricciones($Plan, Request $request)
     {
         $clases = $request->input('clasespermitidas');
         $Plan->clasespermitidas = $clases ? implode(',', $clases) : null;
-        $Plan->claselimite_id = $request->input('claselimite_id');
-        $Plan->creditosclaselimite = $request->input('creditosclaselimite');
-        $Plan->limiteclases = $request->input('limiteclases');
-        $Plan->periodolimite = $request->input('claselimite_id') ? $request->input('periodolimite') : null;
+    }
+
+    /** Filas de "clases con límite" enviadas por el formulario (se ignoran las filas sin clase) */
+    private function filasLimite(Request $request)
+    {
+        $clases   = (array) $request->input('limite_clase_id', array());
+        $creditos = (array) $request->input('limite_creditos', array());
+        $maximos  = (array) $request->input('limite_maximo', array());
+        $periodos = (array) $request->input('limite_periodo', array());
+        $filas = array();
+        foreach ($clases as $i => $claseId) {
+            if ($claseId === null || $claseId === '') {
+                continue;
+            }
+            $filas[] = array(
+                'clase_id' => (int) $claseId,
+                'creditos' => isset($creditos[$i]) && $creditos[$i] !== '' ? $creditos[$i] : null,
+                'limite'   => isset($maximos[$i]) && $maximos[$i] !== '' ? $maximos[$i] : null,
+                'periodo'  => isset($periodos[$i]) && isset($this->periodosLimite[$periodos[$i]]) ? $periodos[$i] : 'MES',
+            );
+        }
+        return $filas;
+    }
+
+    /** Errores de las clases con límite (formato de errores del validador), o null */
+    private function erroresLimites(Request $request)
+    {
+        $vistas = array();
+        foreach ($this->filasLimite($request) as $fila) {
+            $nombre = optional(Clase::withTrashed()->find($fila['clase_id']))->nombre ?: 'la clase';
+            if (in_array($fila['clase_id'], $vistas)) {
+                return array('limite_clase_id' => array('La clase ' . $nombre . ' está repetida en las clases con límite.'));
+            }
+            $vistas[] = $fila['clase_id'];
+            foreach (array('creditos' => 'Los créditos', 'limite' => 'El máximo') as $campo => $texto) {
+                if (!is_null($fila[$campo]) && (!ctype_digit((string) $fila[$campo]) || (int) $fila[$campo] < 1)) {
+                    return array('limite_' . $campo => array($texto . ' de ' . $nombre . ' debe ser un número entero mayor que 0.'));
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Reemplaza las clases con límite del plan por las del formulario */
+    private function guardarLimites($Plan, Request $request)
+    {
+        Planlimite::where('plan_id', '=', $Plan->id)->delete();
+        foreach ($this->filasLimite($request) as $fila) {
+            $limite = new Planlimite();
+            $limite->plan_id  = $Plan->id;
+            $limite->clase_id = $fila['clase_id'];
+            $limite->creditos = $fila['creditos'];
+            $limite->limite   = $fila['limite'];
+            $limite->periodo  = $fila['periodo'];
+            $limite->save();
+        }
     }
 
     /**
@@ -147,13 +200,14 @@ class PlanController extends Controller
                 'nombre' => 'required',
                 'descripcion' => 'required|max:6000',
                 'precio' => 'required',
-                'creditosclaselimite' => 'nullable|integer|min:1',
-                'limiteclases' => 'nullable|integer|min:1',
                 'creditos' => 'required|integer|min:0',
                 )
             );
         if ($validacion->fails()) {
             return $validacion->messages()->toJson();
+        }
+        if ($erroresLimites = $this->erroresLimites($request)) {
+            return json_encode($erroresLimites);
         }
         $error = DB::transaction(function() use($request){
             $Plan       = new Plan();
@@ -172,6 +226,7 @@ class PlanController extends Controller
             $Plan->orden = $request->input('orden');
             $this->asignarRestricciones($Plan, $request);
             $Plan->save();
+            $this->guardarLimites($Plan, $request);
         });
         return is_null($error) ? "OK" : $error;
     }
@@ -231,13 +286,14 @@ class PlanController extends Controller
                 'nombre' => 'required',
                 'descripcion' => 'required|max:6000',
                 'precio' => 'required',
-                'creditosclaselimite' => 'nullable|integer|min:1',
-                'limiteclases' => 'nullable|integer|min:1',
                 'creditos' => 'required|integer|min:0',
                 )
             );
         if ($validacion->fails()) {
             return $validacion->messages()->toJson();
+        }
+        if ($erroresLimites = $this->erroresLimites($request)) {
+            return json_encode($erroresLimites);
         } 
         $error = DB::transaction(function() use($request, $id){
             $Plan       = Plan::find($id);
@@ -256,6 +312,7 @@ class PlanController extends Controller
             $Plan->orden = $request->input('orden');
             $this->asignarRestricciones($Plan, $request);
             $Plan->save();
+            $this->guardarLimites($Plan, $request);
 
         });
         return is_null($error) ? "OK" : $error;

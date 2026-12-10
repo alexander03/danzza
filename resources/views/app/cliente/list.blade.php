@@ -72,6 +72,9 @@
 					{!! Form::button('<div class="fas fa-bolt"></div> Asignar Plan', array('onclick' => 'modal (\''.URL::route($ruta["asignarplan"], array($value->id, 'SI')).'\', \''.$titulo_asignarplan.'\', this);', 'class' => 'btn btn-sm btn-outline-warning')) !!}
 					<br><small class="text-muted">{{ $asignables[$value->id] }}</small>
 				</td>
+			@elseif(!empty($esAdmin) && $value->plan_id > 0 && $value->plan && !$congelado)
+				{{-- Plan vigente: el administrador puede cambiarlo (p. ej. pagó la diferencia) --}}
+				<td>{!! Form::button('<div class="fas fa-exchange-alt"></div> Cambiar Plan', array('onclick' => 'modal (\''.URL::route($ruta["cambiarplan"], array($value->id, 'SI')).'\', \'Cambiar Plan\', this);', 'class' => 'btn btn-sm btn-outline-primary')) !!}</td>
 			@else
 				<td> - </td>
 			@endif

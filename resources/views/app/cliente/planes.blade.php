@@ -327,7 +327,13 @@
                 @if ($puedeRenovar)
                     <div class="motivo-renovar">
                         <i class="fa-solid fa-triangle-exclamation"></i>
-                        {{ $renovacion == 'VENCIDO' ? 'Tu plan venció. Renuévalo para seguir reservando.' : 'Ya usaste todos tus clases. Renueva tu plan para seguir reservando.' }}
+                        @if ($renovacion == 'VENCIDO')
+                            Tu plan venció. Renuévalo para seguir reservando.
+                        @elseif ($renovacion == 'VENCE_HOY')
+                            Tu plan vence hoy. Renuévalo para seguir reservando.
+                        @else
+                            Ya usaste todos tus clases. Renueva tu plan para seguir reservando.
+                        @endif
                     </div>
                 @endif
                 <div class="nombre">
