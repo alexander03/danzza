@@ -12,6 +12,8 @@ use App\Planlimite;
 use App\Librerias\Libreria;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
+use App\Exports\PlanExport;
+use Excel;
 
 class PlanController extends Controller
 {
@@ -39,19 +41,30 @@ class PlanController extends Controller
         $this->middleware('auth');
     }
 
+    /** Consulta del listado de planes con su filtro (la usan el listado y el Excel) */
+    private function consultaPlanes(Request $request)
+    {
+        $name = Libreria::getParam($request->input('name'));
+        return Plan::where('nombre', 'like', '%' . $name . '%')->orderBy('orden', 'asc');
+    }
+
+    /** Excel de los planes del listado (mismo filtro) */
+    public function excel(Request $request)
+    {
+        return Excel::download(new PlanExport($this->consultaPlanes($request)->get()), 'Planes.xlsx');
+    }
+
     /**
      * Mostrar el resultado de búsquedas
-     * 
-     * @return Response 
+     *
+     * @return Response
      */
     public function buscar(Request $request)
     {
         $pagina           = $request->input('page');
         $filas            = $request->input('filas');
         $entidad          = 'Plan';
-        $name             = Libreria::getParam($request->input('name'));
-        $resultado        = Plan::where('nombre','like','%'.$name.'%')
-                            ->orderBy('orden','asc');
+        $resultado        = $this->consultaPlanes($request);
         $lista            = $resultado->get();
         $cabecera         = array();
         $cabecera[]       = array('valor' => '#', 'numero' => '1');

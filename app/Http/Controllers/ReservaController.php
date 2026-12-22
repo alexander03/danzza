@@ -189,7 +189,7 @@ class ReservaController extends Controller
         // Mismas reglas que la reserva del cliente: días/vigencia, capacidad, lugar y una por día
         $mensaje = $this->validarReglasReserva($request, null);
         if ($mensaje) {
-            return json_encode(array('reserva' => array($mensaje)));
+            return json_encode(is_array($mensaje) ? $mensaje : array('reserva' => array($mensaje)));
         }
         $horario = Horario::find($request->input('horario_id'));
         $error = DB::transaction(function () use ($request, $horario) {
@@ -271,7 +271,13 @@ class ReservaController extends Controller
         if (!$actual || $actual->cliente_id != $cliente->id || $actual->horario_id != $horario->id
             || \Carbon\Carbon::parse($actual->fecha)->format('Y-m-d') != $fecha) {
             $bloqueoPlan = Plan::bloqueoReserva($cliente, $horario, array($fecha), $exceptoId);
-            if ($bloqueoPlan) {
+            // El administrador puede reservar una clase restringida por el plan tras confirmarlo;
+            // los demás usuarios (ej. recepción) quedan bloqueados igual que el cliente
+            if ($bloqueoPlan && $this->esAdmin()) {
+                if ($request->input('forzar_restriccion') != '1') {
+                    return array('restriccionplan' => array($bloqueoPlan));
+                }
+            } elseif ($bloqueoPlan) {
                 return $bloqueoPlan;
             }
         }
@@ -312,6 +318,12 @@ class ReservaController extends Controller
             return 'El cliente ya tiene una reserva ese día en esta sede con el mismo instructor.';
         }
         return null;
+    }
+
+    /** Administrador o master (usertype 1 o 4) */
+    private function esAdmin()
+    {
+        return auth()->check() && in_array((int) auth()->user()->usertype_id, array(1, 4));
     }
 
     /** Descuenta créditos al cliente solo si los tiene; devuelve el movimiento registrado o null */
@@ -403,7 +415,7 @@ class ReservaController extends Controller
         }
         $mensaje = $this->validarReglasReserva($request, $id);
         if ($mensaje) {
-            return json_encode(array('reserva' => array($mensaje)));
+            return json_encode(is_array($mensaje) ? $mensaje : array('reserva' => array($mensaje)));
         }
         $horario = Horario::find($request->input('horario_id'));
         $error = DB::transaction(function () use ($request, $id, $horario) {

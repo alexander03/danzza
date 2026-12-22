@@ -7,6 +7,8 @@ $fechaReserva = ($reserva && $reserva->fecha) ? \Carbon\Carbon::parse($reserva->
 <div id="divMensajeError{!! $entidad !!}"></div>
 {!! Form::model($reserva, $formData) !!}
 	{!! Form::hidden('listar', $listar, array('id' => 'listar')) !!}
+	{{-- Lo activa el administrador al confirmar una clase restringida por el plan del cliente --}}
+	{!! Form::hidden('forzar_restriccion', '0', array('id' => 'forzar_restriccion')) !!}
 	<div class="row">
 		@if($reserva)
 			<div class="col-md-6 col-lg-6">
@@ -110,7 +112,7 @@ $fechaReserva = ($reserva && $reserva->fecha) ? \Carbon\Carbon::parse($reserva->
 	</div>
 	<div class="form-group">
 		<div class="col-lg-12 col-md-12 col-sm-12 text-right">
-			{!! Form::button('<i class="fa fa-check "></i> '.$boton, array('class' => 'btn btn-primary btn-sm', 'id' => 'btnGuardar', 'onclick' => 'guardar(\''.$entidad.'\', this)')) !!}
+			{!! Form::button('<i class="fa fa-check "></i> '.$boton, array('class' => 'btn btn-primary btn-sm', 'id' => 'btnGuardar', 'onclick' => 'guardarReserva(\''.$entidad.'\', this)')) !!}
 		{!! Form::button('<i class="fa fa-undo "></i> Cancelar', array('class' => 'btn btn-default btn-sm', 'id' => 'btnCancelar'.$entidad, 'onclick' => 'cerrarModal();')) !!}
 	</div>
 	</div>
@@ -199,6 +201,59 @@ var reservaActual = {!! json_encode($reserva ? array(
 	'horario_id' => $reserva->horario_id,
 	'ubicacion'  => (int) $reserva->ubicacion,
 ) : null) !!};
+
+// Igual que guardar(), pero si el plan del cliente restringe la clase (solo se avisa al
+// administrador) pide confirmación y vuelve a enviar con forzar_restriccion = 1
+function guardarReserva(entidad, boton) {
+	var idformulario = IDFORMMANTENIMIENTO + entidad;
+	var $forzar = $(idformulario + ' :input[id="forzar_restriccion"]');
+	var listar = $(idformulario + ' :input[id="listar"]').val();
+	var btn = $(boton);
+	var respuesta = '';
+	btn.button('loading');
+	submitForm(idformulario).done(function(msg) {
+		respuesta = msg;
+	}).fail(function() {
+		respuesta = 'ERROR';
+	}).always(function() {
+		btn.button('reset');
+		$forzar.val('0');
+		if (respuesta === 'ERROR') {
+			return;
+		}
+		if (respuesta === 'OK') {
+			cerrarModal();
+			if (listar === 'SI') {
+				buscarCompaginado('', 'Accion realizada correctamente', entidad, 'OK');
+			}
+			return;
+		}
+		var datos = null;
+		try { datos = JSON.parse(respuesta); } catch (e) {}
+		if (datos && datos.restriccionplan) {
+			$('#divMensajeError' + entidad).html('');
+			var mensaje = datos.restriccionplan[0] + '<br><br>¿Reservar de todas formas?';
+			var continuar = function() {
+				$forzar.val('1');
+				guardarReserva(entidad, boton);
+			};
+			if (window.bootbox) {
+				bootbox.confirm({
+					message: mensaje,
+					buttons: {
+						confirm: { label: 'Sí, reservar', className: 'btn-warning' },
+						cancel:  { label: 'No', className: 'btn-default' }
+					},
+					callback: function(ok) { if (ok) continuar(); }
+				});
+			} else if (window.confirm(mensaje.replace('<br><br>', '\n\n'))) {
+				continuar();
+			}
+			return;
+		}
+		mostrarErrores(respuesta, idformulario, entidad);
+	});
+}
 
 $(document).ready(function() {
 	configurarAnchoModal('850');

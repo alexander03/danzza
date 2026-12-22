@@ -130,6 +130,7 @@ Route::group(['middleware' => 'auth'], function () {
 
     /* Plan */
     Route::post('plan/buscar', 'PlanController@buscar')->name('plan.buscar');
+    Route::get('plan/excel', 'PlanController@excel')->name('plan.excel');
     Route::get('plan/eliminar/{id}/{listarluego}', 'PlanController@eliminar')->name('plan.eliminar');
     Route::resource('plan', 'PlanController', array('except' => array('show')));
 
@@ -215,6 +216,7 @@ Route::group(['middleware' => 'auth'], function () {
 
     /* Horario */
     Route::post('horario/buscar', 'HorarioController@buscar')->name('horario.buscar');
+    Route::get('horario/excel', 'HorarioController@excel')->name('horario.excel');
     Route::get('horario/eliminar/{id}/{listarluego}', 'HorarioController@eliminar')->name('horario.eliminar');
     Route::resource('horario', 'HorarioController', array('except' => array('show')));
 

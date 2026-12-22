@@ -16,6 +16,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
 use GuzzleHttp\Client;
 use Excel;
+use App\Exports\HorarioExport;
 use File;
 
 class HorarioController extends Controller
@@ -55,6 +56,42 @@ class HorarioController extends Controller
         $pagina           = $request->input('page');
         $filas            = $request->input('filas');
         $entidad          = 'Horario';
+        $resultado        = $this->consultaHorarios($request);
+        $lista            = $resultado->get();
+        $cabecera         = array();
+        $cabecera[]       = array('valor' => '#', 'numero' => '1');
+        $cabecera[]       = array('valor' => 'Sede', 'numero' => '1');
+        $cabecera[]       = array('valor' => 'Clase', 'numero' => '1');
+        //$cabecera[]       = array('valor' => 'Nombre', 'numero' => '1');
+        $cabecera[]       = array('valor' => 'Hora Inicio', 'numero' => '1');
+        $cabecera[]       = array('valor' => 'Hora Fin', 'numero' => '1');
+        $cabecera[]       = array('valor' => 'Días', 'numero' => '1');
+        $cabecera[]       = array('valor' => 'Vigencia', 'numero' => '1');
+        $cabecera[]       = array('valor' => 'Instructor', 'numero' => '1');
+        //$cabecera[]       = array('valor' => 'Ocupacion', 'numero' => '1');
+        $cabecera[]       = array('valor' => 'Estado', 'numero' => '1');
+        $cabecera[]       = array('valor' => 'Operaciones', 'numero' => '2');
+
+        $titulo_modificar = $this->tituloModificar;
+        $titulo_eliminar  = $this->tituloEliminar;
+        $ruta             = $this->rutas;
+        if (count($lista) > 0) {
+            $clsLibreria     = new Libreria();
+            $paramPaginacion = $clsLibreria->generarPaginacion($lista, $pagina, $filas, $entidad);
+            $paginacion      = $paramPaginacion['cadenapaginacion'];
+            $inicio          = $paramPaginacion['inicio'];
+            $fin             = $paramPaginacion['fin'];
+            $paginaactual    = $paramPaginacion['nuevapagina'];
+            $lista           = $resultado->paginate($filas);
+            $request->replace(array('page' => $paginaactual));
+            return view($this->folderview . '.list')->with(compact('lista', 'paginacion', 'inicio', 'fin', 'entidad', 'cabecera', 'titulo_modificar', 'titulo_eliminar', 'ruta'));
+        }
+        return view($this->folderview . '.list')->with(compact('lista', 'entidad'));
+    }
+
+    /** Consulta del listado de horarios con sus filtros (la usan el listado y el Excel) */
+    private function consultaHorarios(Request $request)
+    {
         $nombre             = Libreria::getParam($request->input('nombre'));
         $sucursal             = Libreria::getParam($request->input('sucursal'));
         $instructor             = Libreria::getParam($request->input('instructor'));
@@ -133,37 +170,15 @@ class HorarioController extends Controller
         if($clase!=""){
             $resultado->where('clase_id','=',$clase);
         }
-        $lista            = $resultado->get();
-        $cabecera         = array();
-        $cabecera[]       = array('valor' => '#', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Sede', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Clase', 'numero' => '1');
-        //$cabecera[]       = array('valor' => 'Nombre', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Hora Inicio', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Hora Fin', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Días', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Vigencia', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Instructor', 'numero' => '1');
-        //$cabecera[]       = array('valor' => 'Ocupacion', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Estado', 'numero' => '1');
-        $cabecera[]       = array('valor' => 'Operaciones', 'numero' => '2');
-
-        $titulo_modificar = $this->tituloModificar;
-        $titulo_eliminar  = $this->tituloEliminar;
-        $ruta             = $this->rutas;
-        if (count($lista) > 0) {
-            $clsLibreria     = new Libreria();
-            $paramPaginacion = $clsLibreria->generarPaginacion($lista, $pagina, $filas, $entidad);
-            $paginacion      = $paramPaginacion['cadenapaginacion'];
-            $inicio          = $paramPaginacion['inicio'];
-            $fin             = $paramPaginacion['fin'];
-            $paginaactual    = $paramPaginacion['nuevapagina'];
-            $lista           = $resultado->paginate($filas);
-            $request->replace(array('page' => $paginaactual));
-            return view($this->folderview . '.list')->with(compact('lista', 'paginacion', 'inicio', 'fin', 'entidad', 'cabecera', 'titulo_modificar', 'titulo_eliminar', 'ruta'));
-        }
-        return view($this->folderview . '.list')->with(compact('lista', 'entidad'));
+        return $resultado;
     }
+
+    /** Excel de los horarios del listado (mismos filtros) */
+    public function excel(Request $request)
+    {
+        return Excel::download(new HorarioExport($this->consultaHorarios($request)->get()), 'Horarios.xlsx');
+    }
+
     /**
      * Display a listing of the resource.
      *
