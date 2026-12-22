@@ -15,6 +15,8 @@ use App\Librerias\Libreria;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Exports\ValidahorarioExport;
+use Excel;
 
 /**
  * Validar horario: confirmación de asistencia del instructor por horario + fecha.
@@ -63,6 +65,7 @@ class ValidarHorarioController extends Controller
         $title            = $this->tituloAdmin;
         $ruta             = $this->rutas;
         $esInstructor     = $this->esInstructor($user);
+        $esAdmin          = $this->esAdmin($user);
         if($user->usertype_id==6){
             $desde              = \Carbon\Carbon::today()->format('Y-m-d');
             $hasta              = \Carbon\Carbon::today()->format('Y-m-d');
@@ -81,7 +84,7 @@ class ValidarHorarioController extends Controller
             self::INSTRUCTOR_CONFIRMADO => self::INSTRUCTOR_CONFIRMADO,
             self::ADMIN_CONFIRMADO      => self::ADMIN_CONFIRMADO,
         );
-        return view($this->folderview . '.admin')->with(compact('entidad', 'title', 'ruta', 'esInstructor', 'desde', 'hasta', 'cboInstructor', 'cboSucursal', 'cboEstado'));
+        return view($this->folderview . '.admin')->with(compact('entidad', 'title', 'ruta', 'esInstructor', 'esAdmin', 'desde', 'hasta', 'cboInstructor', 'cboSucursal', 'cboEstado'));
     }
 
     /**
@@ -93,6 +96,43 @@ class ValidarHorarioController extends Controller
         $entidad      = 'Validahorario';
         $esInstructor = $this->esInstructor($user);
         $esAdmin      = $this->esAdmin($user);
+        list($consulta, $sinEstado, $desde, $hasta, $instructor) = $this->consultaClases($request, $user);
+        $lista = $consulta->get();
+
+        // Clientes de cada horario + fecha (para "Ver reservas"). El instructor solo ve la cantidad, no los nombres
+        $clientes = array();
+        if (count($lista) > 0 && !$esInstructor) {
+            $filas = Reserva::join('cliente', 'reserva.cliente_id', '=', 'cliente.id')
+                ->whereNull('reserva.deleted_at')
+                ->whereIn('reserva.horario_id', $lista->pluck('horario_id')->unique()->all())
+                ->whereBetween(DB::raw('DATE(reserva.fecha)'), array($desde, $hasta))
+                ->select('reserva.horario_id', DB::raw('DATE(reserva.fecha) as fecha'), 'reserva.ubicacion', 'reserva.asistencia',
+                    DB::raw("CONCAT(cliente.apellidopaterno, ' ', cliente.apellidomaterno, ' ', cliente.nombres) as cliente"))
+                ->orderBy('reserva.ubicacion', 'asc')
+                ->get();
+            foreach ($filas as $f) {
+                $clientes[$f->horario_id . '|' . $f->fecha][] = $f;
+            }
+        }
+
+        $ahora            = \Carbon\Carbon::now();
+        $ruta             = $this->rutas;
+        $titulo_confirmar = $this->tituloConfirmar;
+        // Total pagado y lo que se debe. Instructor: solo lo suyo. Administrador: con sus filtros, más el detalle por instructor
+        $totales = null;
+        if ($esInstructor || $esAdmin) {
+            $totales = $this->totalesClases($sinEstado->get(), $desde, $hasta, $esAdmin && is_null($instructor));
+        }
+        return view($this->folderview . '.list')->with(compact('lista', 'clientes', 'entidad', 'ruta', 'titulo_confirmar', 'esInstructor', 'esAdmin', 'ahora', 'totales'));
+    }
+
+    /**
+     * Clases con reservas (agrupadas por horario + fecha) con los filtros del listado.
+     * Devuelve [consulta con filtro de estado, consulta sin filtro de estado, desde, hasta, instructor filtrado]
+     */
+    private function consultaClases(Request $request, $user)
+    {
+        $esInstructor = $this->esInstructor($user);
         $desde        = $request->input('fechainicio') ?: \Carbon\Carbon::today()->format('Y-m-d');
         $hasta        = $request->input('fechafin') ?: $desde;
         if ($hasta < $desde) {
@@ -164,43 +204,51 @@ class ValidarHorarioController extends Controller
         } elseif (!is_null($estado)) {
             $consulta->where('validahorario.situacion', '=', $estado);
         }
-        $lista = $consulta->get();
+        return array($consulta, $sinEstado, $desde, $hasta, $instructor);
+    }
 
-        // Clientes de cada horario + fecha (para "Ver reservas"). El instructor solo ve la cantidad, no los nombres
-        $clientes = array();
-        if (count($lista) > 0 && !$esInstructor) {
-            $filas = Reserva::join('cliente', 'reserva.cliente_id', '=', 'cliente.id')
-                ->whereNull('reserva.deleted_at')
-                ->whereIn('reserva.horario_id', $lista->pluck('horario_id')->unique()->all())
-                ->whereBetween(DB::raw('DATE(reserva.fecha)'), array($desde, $hasta))
-                ->select('reserva.horario_id', DB::raw('DATE(reserva.fecha) as fecha'), 'reserva.ubicacion', 'reserva.asistencia',
-                    DB::raw("CONCAT(cliente.apellidopaterno, ' ', cliente.apellidomaterno, ' ', cliente.nombres) as cliente"))
-                ->orderBy('reserva.ubicacion', 'asc')
-                ->get();
-            foreach ($filas as $f) {
-                $clientes[$f->horario_id . '|' . $f->fecha][] = $f;
+    /**
+     * Pagado (clases con pago) y debe (ADMIN CONFIRMADO sin pago, a la tarifa del instructor) en las fechas filtradas;
+     * con $porInstructor, además el detalle de cada instructor
+     */
+    private function totalesClases($clases, $desde, $hasta, $porInstructor)
+    {
+        $totales = $this->calcularTotales($clases) + array('desde' => $desde, 'hasta' => $hasta, 'porInstructor' => array());
+        if ($porInstructor) {
+            foreach ($clases->groupBy('instructor_id') as $delInstructor) {
+                $totales['porInstructor'][] = $this->calcularTotales($delInstructor)
+                    + array('instructor' => $delInstructor->first()->instructor);
             }
+            usort($totales['porInstructor'], function ($a, $b) {
+                return strcasecmp((string) $a['instructor'], (string) $b['instructor']);
+            });
         }
+        return $totales;
+    }
 
-        $ahora            = \Carbon\Carbon::now();
-        $ruta             = $this->rutas;
-        $titulo_confirmar = $this->tituloConfirmar;
-        // Instructor: total pagado y lo que se le debe (clases con ADMIN CONFIRMADO aún no pagadas, a su tarifa)
-        $totales = null;
-        if ($esInstructor) {
-            $clases  = $sinEstado->get();
-            $pagadas = $clases->filter(function ($c) { return $c->pago_id; });
-            $debe    = $clases->filter(function ($c) { return !$c->pago_id && $c->situacion == self::ADMIN_CONFIRMADO; });
-            $totales = array(
-                'pagado'       => (float) $pagadas->sum('pago_monto'),
-                'clasesPagado' => $pagadas->count(),
-                'debe'         => (float) $debe->sum('tarifa'),
-                'clasesDebe'   => $debe->count(),
-                'desde'        => $desde,
-                'hasta'        => $hasta,
-            );
+    /** (Administrador) Excel del listado con sus filtros: clases y resumen de pagos */
+    public function excel(Request $request)
+    {
+        $user = Auth::user();
+        if (!$this->esAdmin($user)) {
+            abort(403);
         }
-        return view($this->folderview . '.list')->with(compact('lista', 'clientes', 'entidad', 'ruta', 'titulo_confirmar', 'esInstructor', 'esAdmin', 'ahora', 'totales'));
+        list($consulta, $sinEstado, $desde, $hasta, $instructor) = $this->consultaClases($request, $user);
+        $totales = $this->totalesClases($sinEstado->get(), $desde, $hasta, is_null($instructor));
+        return Excel::download(new ValidahorarioExport($consulta->get(), $totales), 'AsistenciaInstructores.xlsx');
+    }
+
+    /** Pagado (clases con pago) y debe (ADMIN CONFIRMADO sin pago, a la tarifa) de un grupo de clases */
+    private function calcularTotales($clases)
+    {
+        $pagadas = $clases->filter(function ($c) { return $c->pago_id; });
+        $debe    = $clases->filter(function ($c) { return !$c->pago_id && $c->situacion == self::ADMIN_CONFIRMADO; });
+        return array(
+            'pagado'       => (float) $pagadas->sum('pago_monto'),
+            'clasesPagado' => $pagadas->count(),
+            'debe'         => (float) $debe->sum('tarifa'),
+            'clasesDebe'   => $debe->count(),
+        );
     }
 
     /**

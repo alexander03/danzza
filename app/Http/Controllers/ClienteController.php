@@ -47,6 +47,7 @@ class ClienteController extends Controller
         'asignarplan' => 'cliente.asignarplan',
         'cambiarplan' => 'cliente.cambiarplan',
         'renovarplan' => 'cliente.renovarplan',
+        'anularpago'  => 'cliente.anularpago',
         'congelar'    => 'cliente.congelar',
         'descongelar' => 'cliente.descongelar',
         'historial'   => 'cliente.historial',
@@ -306,8 +307,11 @@ class ClienteController extends Controller
         $reglas = array(
             'fechainicio' => 'required|date_format:Y-m-d',
             'motivo'      => 'nullable|max:200',
+            'tope'        => 'nullable|integer|min:1',
         );
         $mensajes = array(
+            'tope.integer'               => 'El tope de días debe ser un número entero',
+            'tope.min'                   => 'El tope de días debe ser mayor que 0',
             'fechainicio.required'       => 'Debe ingresar la fecha de inicio',
             'fechainicio.date_format'    => 'La fecha de inicio no es válida',
             'motivo.max'                 => 'El motivo es demasiado largo',
@@ -330,6 +334,7 @@ class ClienteController extends Controller
             $congelamiento->fechainicio = $fechaInicio;
             $congelamiento->situacion   = 'ACTUAL';
             $congelamiento->motivo      = $request->input('motivo');
+            $congelamiento->tope        = $request->input('tope') != '' ? (int) $request->input('tope') : null;
             $congelamiento->usuario_id  = auth()->user()->id;
             $congelamiento->save();
 
@@ -351,6 +356,13 @@ class ClienteController extends Controller
             })
             ->whereNull('deleted_at')
             ->get();
+        $this->cancelarReservas($clienteId, $reservas, 'CONGELAMIENTO',
+            'Reservas canceladas al congelar desde el ' . \Carbon\Carbon::parse($fecha)->format('d/m/Y'));
+    }
+
+    /** Cancela esas reservas, devuelve en un movimiento los créditos que consumieron y cierra los rangos vacíos */
+    private function cancelarReservas($clienteId, $reservas, $tipo, $detalle)
+    {
         $devueltos = 0;
         $grupos    = array();
         foreach ($reservas as $reserva) {
@@ -361,8 +373,7 @@ class ClienteController extends Controller
                 $grupos[$reserva->reservagrupo_id] = true;
             }
         }
-        Movimientocredito::devolver($clienteId, $devueltos, 'CONGELAMIENTO',
-            'Reservas canceladas al congelar desde el ' . \Carbon\Carbon::parse($fecha)->format('d/m/Y'));
+        Movimientocredito::devolver($clienteId, $devueltos, $tipo, $detalle);
         // Un rango sin días restantes queda cancelado (mismo criterio que cancelarRango)
         foreach (array_keys($grupos) as $grupoId) {
             if (!Reserva::where('reservagrupo_id', '=', $grupoId)->whereNull('deleted_at')->exists()) {
@@ -374,12 +385,13 @@ class ClienteController extends Controller
         }
     }
 
-    /** Días que suma el congelamiento si termina hoy (0 si aún no empezó) */
+    /** Días que suma el congelamiento si termina hoy (0 si aún no empezó; como máximo su tope, si tiene) */
     private function diasCongelados($congelamiento)
     {
         $inicio = \Carbon\Carbon::parse($congelamiento->fechainicio)->startOfDay();
         $hoy    = \Carbon\Carbon::today();
-        return $inicio->gte($hoy) ? 0 : $inicio->diffInDays($hoy);
+        $dias   = $inicio->gte($hoy) ? 0 : (int) $inicio->diffInDays($hoy);
+        return $congelamiento->tope ? min($dias, (int) $congelamiento->tope) : $dias;
     }
 
     /**
@@ -1232,6 +1244,10 @@ class ClienteController extends Controller
 
     public function horarios(Request $request)
     {
+        // Modo "Mes": horario semanal (tipo calendario) de los horarios que se dictan en ese mes
+        if ($request->input('mes') != '') {
+            return response()->json($this->horariosMes($request->input('sede_id'), $request->input('mes')));
+        }
         // Modo "Varios días": disponibilidad del día más lleno del rango
         if ($request->input('fechainicio') != '' && $request->input('fechafin') != '') {
             return response()->json($this->horariosRango($request->input('sede_id'), $request->input('fechainicio'), $request->input('fechafin')));
@@ -1262,6 +1278,55 @@ class ClienteController extends Controller
             $h->vigenciaTexto = $this->vigenciaTexto($h);
         }
         return response()->json($this->horariosDelPlan($data, $fecha));
+    }
+
+    /**
+     * Modo "Mes" (solo consulta): horarios disponibles de la sede que se dictan en algún día de ese mes
+     * (Y-m; si no es válido, el mes actual), con sus días de la semana, para armar la tabla semanal.
+     * Si la vigencia del horario empieza o termina dentro del mes, se indica en "desde" / "hasta" (d/m).
+     */
+    private function horariosMes($sedeId, $mes)
+    {
+        $inicio = preg_match('/^\d{4}-\d{2}$/', (string) $mes)
+            ? \Carbon\Carbon::createFromFormat('Y-m-d', $mes . '-01')->startOfDay()
+            : \Carbon\Carbon::today()->startOfMonth();
+        $fin    = $inicio->copy()->endOfMonth();
+        $meses  = array('Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre');
+
+        $lista = Horario::with('clase', 'instructor')
+            ->where('situacion', '=', 'DISPONIBLE')
+            ->where('sucursal_id', '=', $sedeId)
+            ->where(function ($q) use ($fin) {
+                $q->whereNull('fechainicio')->orWhere('fechainicio', '<=', $fin->format('Y-m-d'));
+            })
+            ->where(function ($q) use ($inicio) {
+                $q->whereNull('fechafin')->orWhere('fechafin', '>=', $inicio->format('Y-m-d'));
+            })
+            ->orderBy('horainicio', 'asc')
+            ->get();
+
+        $horarios = array();
+        foreach ($lista as $h) {
+            $desde = $h->fechainicio ? \Carbon\Carbon::parse($h->fechainicio)->startOfDay() : null;
+            $hasta = $h->fechafin ? \Carbon\Carbon::parse($h->fechafin)->startOfDay() : null;
+            $instructor = $h->instructor;
+            $horarios[] = array(
+                'horainicio' => substr($h->horainicio, 0, 5),
+                'horafin'    => substr($h->horafin, 0, 5),
+                'dias'       => $this->diasHorario($h),
+                'clase'      => optional($h->clase)->nombre,
+                'instructor' => $instructor ? ($instructor->sobrenombre ?: $instructor->nombres) : null,
+                'desde'      => ($desde && $desde->gt($inicio)) ? $desde->format('d/m') : null,
+                'hasta'      => ($hasta && $hasta->lt($fin->copy()->startOfDay())) ? $hasta->format('d/m') : null,
+            );
+        }
+        return array(
+            'mes'       => $inicio->format('Y-m'),
+            'texto'     => $meses[$inicio->month - 1] . ' ' . $inicio->year,
+            'anterior'  => $inicio->copy()->subMonth()->format('Y-m'),
+            'siguiente' => $inicio->copy()->addMonth()->format('Y-m'),
+            'horarios'  => $horarios,
+        );
     }
 
     /**
@@ -2197,6 +2262,119 @@ class ClienteController extends Controller
             } else {
                 $pago->situacion = 'RECHAZADO';
             }
+            $pago->save();
+        });
+        return is_null($error) ? "OK" : $error;
+    }
+
+    /**
+     * Qué pasa al anular un pago VALIDADO (validado por error): el saldo y las clases vuelven a lo de antes
+     * (se resta lo que sumó ese pago, mínimo 0), el plan vuelve al del pago validado anterior (o sin plan)
+     * y se cancelan las reservas hechas desde la validación (salvo las de ingreso validado).
+     * Devuelve el motivo por el que no se puede (string) o el detalle del cálculo (array).
+     */
+    private function calculoAnularPago($pago)
+    {
+        if (!$pago || $pago->situacion != 'VALIDADO') {
+            return 'Solo se puede anular un pago validado.';
+        }
+        $cliente = Cliente::find($pago->cliente_id);
+        if (!$cliente) {
+            return 'El cliente no existe.';
+        }
+        $ultimo = Planpago::where('cliente_id', '=', $cliente->id)->where('situacion', '=', 'VALIDADO')->orderBy('id', 'desc')->first();
+        if ($ultimo->id != $pago->id) {
+            return 'Solo se puede anular el último pago validado del cliente.';
+        }
+        if (Congelamiento::actual($cliente->id)) {
+            return 'El plan del cliente está congelado. Descongélalo antes de anular el pago.';
+        }
+        if ($this->pagoPlanPendiente($cliente->id)) {
+            return 'El cliente tiene un pago de plan por validar. Valídalo o recházalo antes de anular este pago.';
+        }
+        // Movimiento de créditos que registró ese pago: cuánto sumó y desde cuándo cuentan las reservas
+        $mov = Movimientocredito::where('planpago_id', '=', $pago->id)->where('tipo', '=', 'PLAN')->orderBy('id', 'desc')->first();
+        $plan = Plan::find($pago->plan_id);
+        $sumo = $mov ? (int) $mov->cantidad : (int) optional($plan)->creditos;
+        $desde = $mov ? $mov->created_at : $pago->updated_at;
+        $reservas = Reserva::where('cliente_id', '=', $cliente->id)
+            ->where('created_at', '>=', $desde)
+            ->where(function ($q) {
+                $q->whereNull('asistencia')->orWhere('asistencia', '<>', 'INGRESO VALIDADO');
+            })
+            ->whereNull('deleted_at')
+            ->orderBy('fecha', 'asc')
+            ->get();
+        $devueltos = (int) $reservas->sum('creditos');
+        $anterior  = Planpago::where('cliente_id', '=', $cliente->id)->where('situacion', '=', 'VALIDADO')
+            ->where('id', '<', $pago->id)->orderBy('id', 'desc')->first();
+        return array(
+            'cliente'   => $cliente,
+            'plan'      => $plan,
+            'reservas'  => $reservas,
+            'devueltos' => $devueltos,
+            'sumo'      => $sumo,
+            'creditos'  => max(0, (int) $cliente->creditos + $devueltos - $sumo),
+            'clases'    => max(0, (int) $cliente->clases - $sumo),
+            'anterior'  => $anterior,
+            'planAnterior' => $anterior ? Plan::find($anterior->plan_id) : null,
+        );
+    }
+
+    /** (Administrador) Modal para anular un pago de plan validado por error */
+    public function anularPago($id, $listarLuego)
+    {
+        if (!$this->esAdminLogueado()) {
+            return 'No tienes permiso para anular pagos.';
+        }
+        $pago = Planpago::find($id);
+        $calculo = $this->calculoAnularPago($pago);
+        $error = is_string($calculo) ? $calculo : null;
+        $listar = "NO";
+        if (!is_null(Libreria::obtenerParametro($listarLuego))) {
+            $listar = $listarLuego;
+        }
+        $entidad  = 'Cliente';
+        $formData = array('route' => array('cliente.anularpago.store', $id), 'method' => 'POST', 'class' => 'form-horizontal', 'id' => 'formMantenimiento' . $entidad, 'autocomplete' => 'off');
+        $boton    = 'Anular pago';
+        return view($this->folderview . '.anular-pago')->with(compact('pago', 'calculo', 'error', 'formData', 'entidad', 'boton', 'listar'));
+    }
+
+    /** (Administrador) Anula el pago validado y revierte plan, créditos y reservas hechas desde la validación */
+    public function anularPagoStore(Request $request, $id)
+    {
+        if (!$this->esAdminLogueado()) {
+            return json_encode(array('pago' => array('No tienes permiso para anular pagos.')));
+        }
+        $validacion = Validator::make($request->all(), array('motivo' => 'nullable|max:150'),
+            array('motivo.max' => 'El motivo es demasiado largo'));
+        if ($validacion->fails()) {
+            return $validacion->messages()->toJson();
+        }
+        $pago = Planpago::find($id);
+        $calculo = $this->calculoAnularPago($pago);
+        if (is_string($calculo)) {
+            return json_encode(array('pago' => array($calculo)));
+        }
+        $error = DB::transaction(function () use ($request, $pago, $calculo) {
+            $cliente = $calculo['cliente'];
+            $this->cancelarReservas($cliente->id, $calculo['reservas'], 'ANULACION',
+                'Reservas canceladas al anular el pago del plan ' . optional($calculo['plan'])->nombre);
+
+            $cliente    = Cliente::find($cliente->id);
+            $saldoAntes = (int) $cliente->creditos;
+            $cliente->creditos = max(0, $saldoAntes - $calculo['sumo']);
+            $cliente->clases   = $calculo['clases'];
+            $cliente->plan_id  = $calculo['anterior'] ? $calculo['anterior']->plan_id : 0;
+            $cliente->save();
+            Movimientocredito::registrar($cliente->id, $saldoAntes, $cliente->creditos, 'ANULACION',
+                'Pago del plan ' . optional($calculo['plan'])->nombre . ' anulado', array('planpago_id' => $pago->id));
+
+            $motivo = trim((string) $request->input('motivo'));
+            $nota   = 'Anulado el ' . \Carbon\Carbon::now()->format('d/m/Y H:i') . ' por ' . auth()->user()->login
+                . ($motivo != '' ? ': ' . $motivo : '');
+            $pago->observacion = mb_substr(trim($pago->observacion ? $pago->observacion . ' | ' . $nota : $nota), 0, 255);
+            $pago->situacion   = 'ANULADO';
             $pago->save();
         });
         return is_null($error) ? "OK" : $error;

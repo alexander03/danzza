@@ -860,6 +860,13 @@
                     RESERVA TU CLASE
                 </span>
             </div>
+            {{-- Horarios solo de consulta (sin iniciar sesión) --}}
+            <div class="system-description" onclick="modal('webservices/modalPlanes?vista=horarios', 'Horarios', this);" style="cursor: pointer;" id="btnHorarios">
+                <i class="fa-regular fa-circle-check"></i>
+                <span>
+                    VER HORARIOS
+                </span>
+            </div>
             <div class="system-description" onclick="modal('webservices/modalPlanes', 'Planes', this);" style="cursor: pointer;" id="btnPlanes">
                 <i class="fa-regular fa-circle-check"></i>
                 <span">

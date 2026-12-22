@@ -17,7 +17,8 @@ use Excel;
 
 class PlanController extends Controller
 {
-    protected $periodosLimite = array('MES' => 'Mes calendario', '30DIAS' => 'Cada 30 días desde el inicio del plan');
+    protected $periodosLimite = array('MES' => 'Mes calendario', '30DIAS' => 'Cada 30 días desde el inicio del plan',
+        '7DIAS' => 'Cada 7 días desde el inicio del plan');
 
     protected $folderview      = 'app.plan';
     protected $tituloAdmin     = 'Plan';

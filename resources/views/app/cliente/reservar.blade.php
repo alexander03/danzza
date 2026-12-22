@@ -519,6 +519,7 @@
             <div class="modos">
                 <button type="button" class="modo js-modo activo" data-modo="dia">Un día</button>
                 <button type="button" class="modo js-modo" data-modo="rango">Varios días</button>
+                <button type="button" class="modo js-modo" data-modo="mes">Mes</button>
             </div>
 
             <div class="rango" id="rango">
@@ -556,6 +557,10 @@
             </div>
 
             <div class="opciones" id="horarios"></div>
+
+            {{-- Modo "Mes": horario semanal tipo calendario (solo consulta; para reservar se usa "Un día" o "Varios días") --}}
+            <div id="horarioMes" style="display: none;"></div>
+            @include('app.partials.horario-mes')
         </section>
 
         {{-- PASO 3: LUGAR --}}
@@ -705,7 +710,9 @@ $(function () {
         reserva.sede_id = $(this).data('id');
         reserva.sede = $(this).data('nombre');
         irAPaso(2);
-        if (reserva.modo === 'rango') {
+        if (reserva.modo === 'mes') {
+            cargarMes(reserva.mes);
+        } else if (reserva.modo === 'rango') {
             $('#horarios').empty();
         } else {
             $('.js-dia').first().trigger('click');
@@ -719,14 +726,21 @@ $(function () {
         $(this).addClass('activo');
 
         var rango = reserva.modo === 'rango';
-        $('#dias').toggle(!rango);
+        var mes   = reserva.modo === 'mes';
+        $('#dias').toggle(!rango && !mes);
         $('#rango').toggleClass('visible', rango);
         $('#avisoRango').toggle(rango);
-        $('#ayudaTexto').html(rango
-            ? 'Elige desde qué día y hasta qué día, presiona <b>"Ver horarios"</b> y luego <b>"Elegir horario"</b>. Se reservará el mismo horario y lugar en los días del rango en que se dicta esa clase.'
-            : 'Elige el día y luego presiona <b>"Elegir horario"</b> en la clase que prefieras.');
+        $('#horarios').toggle(!mes);
+        $('#horarioMes').toggle(mes);
+        $('#ayudaTexto').html(mes
+            ? 'Este es el horario de las clases del mes. Para reservar, usa <b>"Un día"</b> o <b>"Varios días"</b>.'
+            : (rango
+                ? 'Elige desde qué día y hasta qué día, presiona <b>"Ver horarios"</b> y luego <b>"Elegir horario"</b>. Se reservará el mismo horario y lugar en los días del rango en que se dicta esa clase.'
+                : 'Elige el día y luego presiona <b>"Elegir horario"</b> en la clase que prefieras.'));
 
-        if (rango) {
+        if (mes) {
+            cargarMes(reserva.mes);
+        } else if (rango) {
             $('#horarios').empty();
         } else {
             $('.js-dia.activo').length ? $('.js-dia.activo').trigger('click') : $('.js-dia').first().trigger('click');
@@ -775,6 +789,17 @@ $(function () {
         reserva.fechaTexto = $(this).data('texto');
         cargarHorarios();
     });
+
+    // Modo "Mes": tabla semanal de las clases del mes (con flechas para otro mes)
+    function cargarMes(mes) {
+        var $cont = $('#horarioMes').html('<div class="mensaje-vacio">Cargando horario...</div>');
+        $.get(urls.horarios, { sede_id: reserva.sede_id, mes: mes || '' })
+            .done(function (datos) {
+                reserva.mes = datos.mes;
+                HorarioMes.render($cont, datos, cargarMes);
+            })
+            .fail(errorAjax);
+    }
 
     function cargarHorarios() {
         var rango = reserva.modo === 'rango';

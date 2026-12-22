@@ -58,18 +58,23 @@ class Plan extends Model
 
     /**
      * Primer y último día del periodo en que se cuenta el máximo de clases para esa fecha:
-     * el mes calendario, o bloques de 30 días desde el inicio del plan (30DIAS).
-     * Sin pago validado no hay fecha de inicio y se usa el mes calendario.
+     * el mes calendario, o bloques de 30 días (30DIAS) o de 7 días (7DIAS) desde el inicio del plan.
+     * Sin pago validado no hay fecha de inicio: se usa el mes calendario (7DIAS: la semana de lunes a domingo).
      */
     private function periodoLimite($cliente, $fecha, $periodo)
     {
-        $dia  = Carbon::parse($fecha)->startOfDay();
-        $pago = $periodo == '30DIAS' ? Congelamiento::pagoVigente($cliente) : null;
+        $dia     = Carbon::parse($fecha)->startOfDay();
+        $bloques = array('30DIAS' => 30, '7DIAS' => 7);
+        $largo   = isset($bloques[$periodo]) ? $bloques[$periodo] : null;
+        $pago    = $largo ? Congelamiento::pagoVigente($cliente) : null;
         if ($pago && $pago->fechainicio) {
             $inicioPlan = Carbon::parse($pago->fechainicio)->startOfDay();
-            $bloque     = (int) floor($inicioPlan->diffInDays($dia, false) / 30);
-            $inicio     = $inicioPlan->copy()->addDays($bloque * 30);
-            return array($inicio->format('Y-m-d'), $inicio->copy()->addDays(29)->format('Y-m-d'));
+            $bloque     = (int) floor($inicioPlan->diffInDays($dia, false) / $largo);
+            $inicio     = $inicioPlan->copy()->addDays($bloque * $largo);
+            return array($inicio->format('Y-m-d'), $inicio->copy()->addDays($largo - 1)->format('Y-m-d'));
+        }
+        if ($periodo == '7DIAS') {
+            return array($dia->copy()->startOfWeek(Carbon::MONDAY)->format('Y-m-d'), $dia->copy()->endOfWeek(Carbon::SUNDAY)->format('Y-m-d'));
         }
         return array($dia->copy()->startOfMonth()->format('Y-m-d'), $dia->copy()->endOfMonth()->format('Y-m-d'));
     }

@@ -279,7 +279,9 @@ class WebServicesController extends Controller
         // "Ver horarios" (solo consulta): sedes y máximo de días del modo "Varios días"
         $sedes        = Sucursal::orderBy('nombre', 'asc')->get();
         $maxDiasRango = \App\Http\Controllers\ClienteController::diasMaximoRango();
-        return view('app.plan.list-home')->with(compact('planes', 'formData', 'entidad', 'boton', 'listar','cboSituacion', 'sedes', 'maxDiasRango'));
+        // "VER HORARIOS" de la página principal abre directo los horarios; "ELIGE TU PLAN" solo los planes
+        $soloHorarios = $request->input('vista') == 'horarios';
+        return view('app.plan.list-home')->with(compact('planes', 'formData', 'entidad', 'boton', 'listar','cboSituacion', 'sedes', 'maxDiasRango', 'soloHorarios'));
     }
 
     /**

@@ -6,7 +6,7 @@
 $fechaPago = $pago->fechapago ? \Carbon\Carbon::parse($pago->fechapago)->format('Y-m-d') : null;
 $planNuevo = $pago->plan;
 $planActual = $cliente ? $cliente->plan : null;
-$badge = array('PENDIENTE' => 'badge-info', 'VALIDADO' => 'badge-success', 'RECHAZADO' => 'badge-danger');
+$badge = array('PENDIENTE' => 'badge-info', 'VALIDADO' => 'badge-success', 'RECHAZADO' => 'badge-danger', 'ANULADO' => 'badge-dark');
 ?>
 <div id="divMensajeError{!! $entidad !!}"></div>
 {!! Form::model($pago, $formData) !!}
@@ -133,7 +133,7 @@ $badge = array('PENDIENTE' => 'badge-info', 'VALIDADO' => 'badge-success', 'RECH
 							</td>
 							<td>
 								<span class="badge {{ isset($badge[$h->situacion]) ? $badge[$h->situacion] : 'badge-secondary' }}">{{ $h->situacion }}</span>
-								@if($h->situacion == 'RECHAZADO' && !empty($h->observacion))
+								@if(in_array($h->situacion, array('RECHAZADO', 'ANULADO')) && !empty($h->observacion))
 									<br><small>{{ $h->observacion }}</small>
 								@endif
 							</td>

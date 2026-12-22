@@ -15,6 +15,9 @@
 				@if($congelamiento->motivo)
 					<tr><th>Motivo</th><td>{{ $congelamiento->motivo }}</td></tr>
 				@endif
+				@if($congelamiento->tope)
+					<tr><th>Tope de días</th><td>{{ $congelamiento->tope }}</td></tr>
+				@endif
 				<tr><th>Días a sumar</th><td>{{ $dias }}</td></tr>
 				<tr><th>Vencimiento actual</th><td>{{ ($pago && $pago->fechavencimiento) ? \Carbon\Carbon::parse($pago->fechavencimiento)->format('d/m/Y') : '-' }}</td></tr>
 				<tr><th>Nuevo vencimiento</th><td><b>{{ $vencimientoNuevo ?: '-' }}</b></td></tr>

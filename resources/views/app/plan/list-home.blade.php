@@ -662,21 +662,22 @@
 </head>
 
 <body>
-<div class="planes-wrap">
+{{-- "VER HORARIOS" de la página principal: se abre directo en los horarios (sin planes);
+     "ELIGE TU PLAN": solo los planes --}}
+<div class="planes-wrap {{ !empty($soloHorarios) ? 'ver-horarios' : '' }}">
 
 <header class="planes-header">
-    <h1>PLANES <span>DANZZA</span></h1>
-    <p>Empieza a bailar, elige tu ritmo y disfruta Danzza.</p>
-    <button type="button" class="btn-ver-horarios" id="btnVerHorarios">
-        <i class="fa-regular fa-calendar"></i> Ver horarios
-    </button>
+    @if (!empty($soloHorarios))
+        <h1>HORARIOS <span>DANZZA</span></h1>
+        <p>Consulta los horarios de nuestras clases.</p>
+    @else
+        <h1>PLANES <span>DANZZA</span></h1>
+        <p>Empieza a bailar, elige tu ritmo y disfruta Danzza.</p>
+    @endif
 </header>
 
 {{-- VER HORARIOS: solo consulta (paso 1 sede, paso 2 horarios); no se puede reservar desde aquí --}}
 <section class="hz-panel" id="hzPanel">
-    <button type="button" class="hz-volver" id="hzVolverPlanes">
-        <i class="fa-solid fa-arrow-left"></i> Volver a planes
-    </button>
 
     <div class="hz-aviso">
         <i class="fa-solid fa-circle-info"></i>
@@ -711,6 +712,7 @@
         <div class="hz-modos">
             <button type="button" class="hz-modo js-hz-modo activo" data-modo="dia">Un día</button>
             <button type="button" class="hz-modo js-hz-modo" data-modo="rango">Varios días</button>
+            <button type="button" class="hz-modo js-hz-modo" data-modo="mes">Mes</button>
         </div>
 
         <div class="hz-rango" id="hzRango">
@@ -738,6 +740,10 @@
         </div>
 
         <div class="hz-opciones" id="hzHorarios"></div>
+
+        {{-- Modo "Mes": horario semanal tipo calendario --}}
+        <div id="hzMes" style="display: none;"></div>
+        @include('app.partials.horario-mes')
     </div>
 </section>
 
@@ -849,15 +855,6 @@
             }).join(' - ');
         }
 
-        $('#btnVerHorarios').on('click', function () {
-            $wrap.addClass('ver-horarios');
-            irPaso(1);
-        });
-
-        $('#hzVolverPlanes').on('click', function () {
-            $wrap.removeClass('ver-horarios');
-        });
-
         $('#hzVolverSede').on('click', function () { irPaso(1); });
 
         /* Paso 1: sede */
@@ -865,7 +862,9 @@
             hz.sede_id = $(this).data('id');
             $('#hzSedeNombre').text($(this).data('nombre'));
             irPaso(2);
-            if (hz.modo === 'rango') {
+            if (hz.modo === 'mes') {
+                cargarMes(hz.mes);
+            } else if (hz.modo === 'rango') {
                 $('#hzHorarios').empty();
             } else {
                 ($wrap.find('.js-hz-dia.activo').length ? $wrap.find('.js-hz-dia.activo') : $wrap.find('.js-hz-dia').first()).trigger('click');
@@ -878,9 +877,14 @@
             $wrap.find('.js-hz-modo').removeClass('activo');
             $(this).addClass('activo');
             var rango = hz.modo === 'rango';
-            $('#hzDias').toggle(!rango);
+            var mes   = hz.modo === 'mes';
+            $('#hzDias').toggle(!rango && !mes);
             $('#hzRango').toggleClass('visible', rango);
-            if (rango) {
+            $('#hzHorarios').toggle(!mes);
+            $('#hzMes').toggle(mes);
+            if (mes) {
+                cargarMes(hz.mes);
+            } else if (rango) {
                 $('#hzHorarios').empty();
             } else {
                 ($wrap.find('.js-hz-dia.activo').length ? $wrap.find('.js-hz-dia.activo') : $wrap.find('.js-hz-dia').first()).trigger('click');
@@ -920,6 +924,19 @@
             hz.fechafin = hasta;
             cargarHorarios();
         });
+
+        // Modo "Mes": tabla semanal de las clases del mes (con flechas para otro mes)
+        function cargarMes(mes) {
+            var $cont = $('#hzMes').html('<div class="hz-vacio">Cargando horario...</div>');
+            $.get(urlHorarios, { sede_id: hz.sede_id, mes: mes || '' })
+                .done(function (datos) {
+                    hz.mes = datos.mes;
+                    HorarioMes.render($cont, datos, cargarMes);
+                })
+                .fail(function () {
+                    $cont.html('<div class="hz-vacio">No se pudo cargar el horario. Inténtalo nuevamente.</div>');
+                });
+        }
 
         // Lista de horarios: solo información (sin botón para elegir ni reservar)
         function cargarHorarios() {

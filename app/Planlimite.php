@@ -5,7 +5,7 @@ namespace App;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Clase con límite de un plan: créditos que consume, máximo por periodo y periodo (MES / 30DIAS).
+ * Clase con límite de un plan: créditos que consume, máximo por periodo y periodo (MES / 30DIAS / 7DIAS).
  */
 class Planlimite extends Model
 {

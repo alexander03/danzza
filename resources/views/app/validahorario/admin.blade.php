@@ -64,6 +64,11 @@
 							  <h3 class="card-title">
 								{{ $esInstructor ? 'Mis horarios con reservas' : 'Horarios con reservas' }}
 							  </h3>
+							  @if($esAdmin)
+								<div class="card-tools">
+									{!! Form::button(' <i class="fa fa-file-excel fa-fw"></i> Excel', array('class' => 'btn btn-outline-success', 'id' => 'btnExcel', 'onclick' => 'excelValidahorario();')) !!}
+								</div>
+							  @endif
 							</div>
 							<!-- /.card-header -->
 							<div class="card-body table-responsive px-3">
@@ -88,6 +93,10 @@
 
 
 <script>
+	// (Administrador) Excel con los mismos filtros del listado: clases y resumen de pagos
+	function excelValidahorario() {
+		window.open('{{ URL::route('validarhorario.excel') }}?' + $(IDFORMBUSQUEDA + '{{ $entidad }}').serialize(), '_blank');
+	}
 	$(document).ready(function () {
 		buscar('{{ $entidad }}');
 		init(IDFORMBUSQUEDA+'{{ $entidad }}', 'B', '{{ $entidad }}');

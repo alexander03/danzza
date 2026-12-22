@@ -164,6 +164,9 @@ Route::group(['middleware' => 'auth'], function () {
     Route::post('cliente/cambiarplan/{id}', 'ClienteController@cambiarPlanStore')->name('cliente.cambiarplan.store');
     /* "?" junto a Personas en el menú: cantidad de pagos de plan por validar (administrador) */
     Route::get('cliente/pagospendientes', 'ClienteController@pagosPendientes')->name('cliente.pagospendientes');
+    /* Anular un pago de plan validado por error (administrador) */
+    Route::get('cliente/anularpago/{id}/{listarluego}', 'ClienteController@anularPago')->name('cliente.anularpago');
+    Route::post('cliente/anularpago/{id}', 'ClienteController@anularPagoStore')->name('cliente.anularpago.store');
     /* Renovar el plan vigente (administrador): pago ya validado, SUMA las clases del nuevo plan */
     Route::get('cliente/renovarplan/{id}/{listarluego}', 'ClienteController@renovarPlan')->name('cliente.renovarplan');
     Route::post('cliente/renovarplan/{id}', 'ClienteController@renovarPlanStore')->name('cliente.renovarplan.store');
@@ -239,6 +242,7 @@ Route::group(['middleware' => 'auth'], function () {
     /* Validar horario: confirma el instructor y después el administrador (por horario + fecha) */
     Route::get('validarhorario', 'ValidarHorarioController@index')->name('validarhorario.index');
     Route::post('validarhorario/buscar', 'ValidarHorarioController@buscar')->name('validarhorario.buscar');
+    Route::get('validarhorario/excel', 'ValidarHorarioController@excel')->name('validarhorario.excel');
     Route::get('validarhorario/confirmar/{horario}/{fecha}', 'ValidarHorarioController@confirmar')->name('validarhorario.confirmar');
     Route::post('validarhorario/confirmar', 'ValidarHorarioController@confirmarStore')->name('validarhorario.confirmarstore');
     /* Cambiar el instructor de un horario en una fecha (reemplazo), solo administrador */

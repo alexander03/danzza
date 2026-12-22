@@ -60,6 +60,10 @@
 					@if($ultimoValidado->fechavencimiento)
 						<br><small>Vence {{ \Carbon\Carbon::parse($ultimoValidado->fechavencimiento)->format('d/m/Y') }}</small>
 					@endif
+					@if(!empty($esAdmin))
+						{{-- Pago validado por error: el administrador lo anula y se revierte plan, créditos y reservas --}}
+						<br><a href="#" class="small text-danger" onclick="modal('{{ URL::route($ruta['anularpago'], array($ultimoValidado->id, 'SI')) }}', 'Anular pago', this); return false;"><i class="fas fa-ban"></i> Anular pago</a>
+					@endif
 				@else
 					-
 				@endif

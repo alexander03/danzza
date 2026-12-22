@@ -1,5 +1,5 @@
 @if(!empty($totales))
-	{{-- Instructor: lo pagado y lo que se le debe en las fechas filtradas --}}
+	{{-- Lo pagado y lo que se debe en las fechas filtradas (instructor: lo suyo; administrador: con sus filtros) --}}
 	<div class="row mb-3">
 		<div class="col-md-6 mb-2">
 			<div class="alert alert-success mb-0">
@@ -14,6 +14,30 @@
 			</div>
 		</div>
 		<div class="col-md-12"><small class="text-muted">Del {{ \Carbon\Carbon::parse($totales['desde'])->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($totales['hasta'])->format('d/m/Y') }}.</small></div>
+		@if(count($totales['porInstructor']))
+			{{-- Administrador sin filtro de instructor: detalle por instructor --}}
+			<div class="col-md-12 mt-2 table-responsive">
+				<table class="table table-sm table-bordered mb-0">
+					<thead class="thead-light">
+						<tr>
+							<th>Instructor</th>
+							<th class="text-right">Pagado</th>
+							<th class="text-right">Debe</th>
+						</tr>
+					</thead>
+					<tbody>
+						@foreach($totales['porInstructor'] as $fila)
+							<tr>
+								<td>{{ $fila['instructor'] ?: '-' }}</td>
+								<td class="text-right">S/ {{ number_format($fila['pagado'], 2) }} <small class="text-muted">({{ $fila['clasesPagado'] }})</small></td>
+								<td class="text-right">S/ {{ number_format($fila['debe'], 2) }} <small class="text-muted">({{ $fila['clasesDebe'] }})</small></td>
+							</tr>
+						@endforeach
+					</tbody>
+				</table>
+				<small class="text-muted">Entre paréntesis: número de clases.</small>
+			</div>
+		@endif
 	</div>
 @endif
 @if(count($lista) == 0)

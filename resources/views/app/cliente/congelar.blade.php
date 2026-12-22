@@ -37,11 +37,20 @@
 				</div>
 			</div>
 			<div class="col-md-12">
+				<div class="form-group">
+					{!! Form::label('tope', 'Tope de días (opcional):', array('class' => 'col-lg-12 col-md-12 col-sm-12 control-label')) !!}
+					<div class="col-lg-12 col-md-12 col-sm-12">
+						{!! Form::number('tope', null, array('class' => 'form-control input-xs', 'id' => 'tope', 'min' => '1', 'step' => '1', 'placeholder' => 'Ej. 15 (vacío = sin tope)')) !!}
+					</div>
+				</div>
+			</div>
+			<div class="col-md-12">
 				<div class="alert alert-info py-2">
 					Puedes elegir un día anterior a hoy (desde el inicio del plan, {{ \Carbon\Carbon::parse($minFecha)->format('d/m/Y') }}).
 					El cliente no podrá reservar desde esa fecha. Sus reservas desde esa fecha, incluidas las de días pasados,
 					se cancelarán y se devolverán los créditos, salvo las que tengan el ingreso validado.
 					El plan seguirá congelado hasta que presiones <b>"Descongelar"</b>; entonces los días congelados se sumarán a su vencimiento.
+					Si pones un tope, se sumarán como máximo esos días aunque siga congelado más tiempo.
 				</div>
 			</div>
 		@endif
