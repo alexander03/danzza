@@ -74,7 +74,11 @@
 				</td>
 			@elseif(!empty($esAdmin) && $value->plan_id > 0 && $value->plan && !$congelado)
 				{{-- Plan vigente: el administrador puede cambiarlo (p. ej. pagó la diferencia) --}}
-				<td>{!! Form::button('<div class="fas fa-exchange-alt"></div> Cambiar Plan', array('onclick' => 'modal (\''.URL::route($ruta["cambiarplan"], array($value->id, 'SI')).'\', \'Cambiar Plan\', this);', 'class' => 'btn btn-sm btn-outline-primary')) !!}</td>
+				<td>
+					{!! Form::button('<div class="fas fa-exchange-alt"></div> Cambiar Plan', array('onclick' => 'modal (\''.URL::route($ruta["cambiarplan"], array($value->id, 'SI')).'\', \'Cambiar Plan\', this);', 'class' => 'btn btn-sm btn-outline-primary')) !!}
+					{{-- Renovar: las clases del nuevo plan se suman a las que le quedan --}}
+					<div class="mt-1">{!! Form::button('<div class="fas fa-redo"></div> Renovar Plan', array('onclick' => 'modal (\''.URL::route($ruta["renovarplan"], array($value->id, 'SI')).'\', \'Renovar Plan\', this);', 'class' => 'btn btn-sm btn-outline-success')) !!}</div>
+				</td>
 			@else
 				<td> - </td>
 			@endif

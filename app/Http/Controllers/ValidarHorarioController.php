@@ -166,9 +166,9 @@ class ValidarHorarioController extends Controller
         }
         $lista = $consulta->get();
 
-        // Clientes de cada horario + fecha (para "Ver reservas")
+        // Clientes de cada horario + fecha (para "Ver reservas"). El instructor solo ve la cantidad, no los nombres
         $clientes = array();
-        if (count($lista) > 0) {
+        if (count($lista) > 0 && !$esInstructor) {
             $filas = Reserva::join('cliente', 'reserva.cliente_id', '=', 'cliente.id')
                 ->whereNull('reserva.deleted_at')
                 ->whereIn('reserva.horario_id', $lista->pluck('horario_id')->unique()->all())

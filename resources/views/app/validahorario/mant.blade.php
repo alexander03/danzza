@@ -22,7 +22,8 @@
 						<tr><th>Confirmó instructor</th><td>{{ \Carbon\Carbon::parse($validacion->fechainstructor)->format('d/m/Y H:i') }}</td></tr>
 					@endif
 				</table>
-				@if(count($reservas))
+				{{-- El instructor solo ve la cantidad de reservas, no los nombres --}}
+				@if(count($reservas) && !$esInstructor)
 					<div style="max-height: 220px; overflow-y: auto;" hidden>
 						<table class="table table-sm table-striped text-center mb-2">
 							<thead><tr><th>Lugar</th><th>Cliente</th><th>Asistencia</th></tr></thead>

@@ -46,6 +46,7 @@ class ClienteController extends Controller
         'validarpago' => 'cliente.validarpago',
         'asignarplan' => 'cliente.asignarplan',
         'cambiarplan' => 'cliente.cambiarplan',
+        'renovarplan' => 'cliente.renovarplan',
         'congelar'    => 'cliente.congelar',
         'descongelar' => 'cliente.descongelar',
         'historial'   => 'cliente.historial',
@@ -652,6 +653,131 @@ class ClienteController extends Controller
             Movimientocredito::registrar($cliente->id, $saldoAntes, $cliente->creditos, 'PLAN',
                 'Cambio de plan ' . $planAnterior->nombre . ' -> ' . $planNuevo->nombre
                     . ': diferencia de clases ' . ($calculo['diferencia'] >= 0 ? '+' : '') . $calculo['diferencia'],
+                array('planpago_id' => $pago->id));
+        });
+        return is_null($error) ? "OK" : $error;
+    }
+
+    /** Cantidad de pagos de plan por validar (clientes no eliminados); 0 si no es administrador */
+    public static function cantidadPagosPendientes()
+    {
+        if (!auth()->check() || !in_array((int) auth()->user()->usertype_id, array(1, 4))) {
+            return 0;
+        }
+        return Planpago::where('situacion', '=', 'PENDIENTE')->whereHas('cliente')->count();
+    }
+
+    /** (Administrador) JSON para el "?" junto a Personas en el menú: { pendientes: N } */
+    public function pagosPendientes()
+    {
+        return response()->json(array('pendientes' => self::cantidadPagosPendientes()));
+    }
+
+    /** Vencimiento sugerido al renovar: vencimiento actual (o hoy si no tiene) + días de vigencia del nuevo plan */
+    private function venceRenovacion($pagoActual, $plan)
+    {
+        $base = $pagoActual && $pagoActual->fechavencimiento
+            ? \Carbon\Carbon::parse($pagoActual->fechavencimiento)
+            : \Carbon\Carbon::today();
+        return $base->addDays(max(0, (int) $plan->vigencia))->format('Y-m-d');
+    }
+
+    /**
+     * (Administrador) Modal para renovar un plan vigente: las clases del nuevo plan se SUMAN a las que le quedan
+     */
+    public function renovarPlan($id, $listarLuego)
+    {
+        if (!$this->esAdminLogueado()) {
+            return 'No tienes permiso para renovar planes.';
+        }
+        $cliente = Cliente::find($id);
+        if (!$cliente) {
+            return 'El cliente no existe.';
+        }
+        $listar = "NO";
+        if (!is_null(Libreria::obtenerParametro($listarLuego))) {
+            $listar = $listarLuego;
+        }
+        $error      = $this->errorCambiarPlan($cliente);
+        $pagoActual = $error ? null : Congelamiento::pagoVigente($cliente);
+        // Datos de cada plan: clases resultantes y vencimiento sugerido
+        $cboPlan  = array('' => '--Seleccione--');
+        $calculos = array();
+        if (!$error) {
+            foreach (Plan::orderBy('nombre', 'asc')->get() as $p) {
+                $cboPlan[$p->id] = $p->nombre . ' - S/ ' . number_format($this->montoPlan($p), 2);
+                $calculos[$p->id] = array(
+                    'creditos' => (int) $cliente->creditos + (int) $p->creditos,
+                    'vence'    => $this->venceRenovacion($pagoActual, $p),
+                );
+            }
+        }
+        $entidad  = 'Cliente';
+        $hoy      = \Carbon\Carbon::today()->format('Y-m-d');
+        $formData = array('route' => array('cliente.renovarplan.store', $cliente->id), 'method' => 'POST', 'class' => 'form-horizontal', 'id' => 'formMantenimiento' . $entidad, 'autocomplete' => 'off');
+        $boton    = 'Renovar plan';
+        return view($this->folderview . '.renovar-plan')->with(compact('cliente', 'error', 'pagoActual', 'cboPlan', 'calculos', 'hoy', 'formData', 'entidad', 'boton', 'listar'));
+    }
+
+    /**
+     * (Administrador) Renueva un plan vigente: registra el pago (ya VALIDADO), SUMA las clases del nuevo plan
+     * a las que le quedan y pone el vencimiento que indica el administrador. Mantiene la fecha de inicio.
+     */
+    public function renovarPlanStore(Request $request, $id)
+    {
+        if (!$this->esAdminLogueado()) {
+            return json_encode(array('cliente' => array('No tienes permiso para renovar planes.')));
+        }
+        $cliente = Cliente::find($id);
+        if (!$cliente) {
+            return json_encode(array('cliente' => array('El cliente no existe.')));
+        }
+        $error = $this->errorCambiarPlan($cliente);
+        if ($error) {
+            return json_encode(array('cliente' => array($error)));
+        }
+        $reglas   = $this->reglasPagoAdmin() + array(
+            'monto'            => 'required|numeric|min:0',
+            'fechavencimiento' => 'required|date|after_or_equal:today',
+        );
+        $mensajes = $this->mensajesPagoAdmin() + array(
+            'monto.required'                  => 'Debe ingresar el monto pagado',
+            'monto.numeric'                   => 'El monto debe ser un número',
+            'monto.min'                       => 'El monto no puede ser negativo',
+            'fechavencimiento.required'       => 'Debe ingresar la fecha de vencimiento',
+            'fechavencimiento.date'           => 'La fecha de vencimiento no es válida',
+            'fechavencimiento.after_or_equal' => 'La fecha de vencimiento no puede ser anterior a hoy',
+        );
+        $validacion = Validator::make($request->all(), $reglas, $mensajes);
+        if ($validacion->fails()) {
+            return $validacion->messages()->toJson();
+        }
+        $planNuevo = Plan::find($request->input('planpago_plan_id'));
+        $error = DB::transaction(function () use ($cliente, $planNuevo, $request) {
+            $planAnterior = $cliente->plan;
+            $pagoActual   = Congelamiento::pagoVigente($cliente);
+            $suma         = (int) $planNuevo->creditos;
+
+            $pago = new Planpago();
+            $pago->cliente_id       = $cliente->id;
+            $pago->plan_id          = $planNuevo->id;
+            $pago->monto            = $request->input('monto');
+            $pago->montovalidado    = $request->input('monto');
+            $pago->operacion        = trim($request->input('operacion'));
+            $pago->fechapago        = $request->input('fechapago');
+            $pago->situacion        = 'VALIDADO';
+            $pago->fechainicio      = $pagoActual->fechainicio;
+            $pago->fechavencimiento = $request->input('fechavencimiento');
+            $pago->observacion      = 'Renovación de plan: ' . $planAnterior->nombre . ' -> ' . $planNuevo->nombre;
+            $pago->save();
+
+            $saldoAntes        = (int) $cliente->creditos;
+            $cliente->plan_id  = $planNuevo->id;
+            $cliente->creditos = $saldoAntes + $suma;
+            $cliente->clases   = (int) $cliente->clases + $suma;
+            $cliente->save();
+            Movimientocredito::registrar($cliente->id, $saldoAntes, $cliente->creditos, 'PLAN',
+                'Renovación de plan ' . $planAnterior->nombre . ' -> ' . $planNuevo->nombre . ': se suman ' . $suma . ' clases',
                 array('planpago_id' => $pago->id));
         });
         return is_null($error) ? "OK" : $error;

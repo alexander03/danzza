@@ -13,7 +13,10 @@ use GuzzleHttp\Client;
 $user                  = Auth::user();
 session(['usertype_id' => $user->usertype_id]);
 $tipousuario_id        = session('usertype_id');
-$menu                  = generarMenu($tipousuario_id);
+// Administrador: "?" junto a Personas cuando hay pagos de plan por validar
+$esAdminMenu           = in_array((int) $user->usertype_id, array(1, 4));
+$pagosPendientes       = $esAdminMenu ? \App\Http\Controllers\ClienteController::cantidadPagosPendientes() : 0;
+$menu                  = generarMenu($tipousuario_id, $esAdminMenu, $pagosPendientes);
 if($user->usertype_id==5){
     $person            = Cliente::find($user->cliente_id);
 }elseif($user->usertype_id==6){
@@ -71,9 +74,27 @@ if($user->usertype_id==5){
     </form>
     <!-- /.sidebar -->
   </aside>
+  @if($esAdminMenu)
+  <script type="text/javascript">
+    // Actualiza el "?" de Personas cada minuto y apenas se valida, rechaza o registra un pago de plan
+    window.addEventListener('load', function () {
+      function revisarPagosPendientes() {
+        $.get('{{ route('cliente.pagospendientes') }}', function (r) {
+          $('.js-pagos-pendientes').toggle(r && r.pendientes > 0);
+        });
+      }
+      setInterval(revisarPagosPendientes, 60000);
+      $(document).ajaxComplete(function (e, xhr, opciones) {
+        if (opciones.type === 'POST' && /cliente\/(validarpago|asignarplan|cambiarplan|renovarplan)/.test(opciones.url || '')) {
+          revisarPagosPendientes();
+        }
+      });
+    });
+  </script>
+  @endif
 
   <?php
-function generarMenu($idtipousuario)
+function generarMenu($idtipousuario, $esAdminMenu = false, $pagosPendientes = 0)
 {
     $menu = array();
     #Paso 1°: Buscar las categorias principales
@@ -106,7 +127,7 @@ function generarMenu($idtipousuario)
         }
         if ($hijos != '' || $usar === true ) {
             $cadenaMenu .= '<li class="nav-item has-treeview">';
-            $cadenaMenu .= '<a href="#" id="cat'.$catPrincipal->id.'" class="nav-link categs"><i class="nav-icon '.$catPrincipal->icon.'"></i> <p>'.$catPrincipal->name.'<i class="right fas fa-angle-left"></i></p></a>';
+            $cadenaMenu .= '<a href="#" id="cat'.$catPrincipal->id.'" class="nav-link categs"><i class="nav-icon '.$catPrincipal->icon.'"></i> <p>'.$catPrincipal->name.badgePagosPendientes($catPrincipal->name, $esAdminMenu, $pagosPendientes).'<i class="right fas fa-angle-left"></i></p></a>';
             $cadenaMenu .= '<ul class="nav nav-treeview">';
             for ($i=0; $i < count($aux); $i++) { 
                 if (strtoupper($aux[$i]['nombre']) === 'SEPARADOR') {
@@ -127,6 +148,16 @@ function generarMenu($idtipousuario)
     }
     $cadenaMenu .= '';
     return $cadenaMenu;
+}
+
+/** "?" amarillo junto a la categoría Personas (solo administrador); se oculta si no hay pagos por validar */
+function badgePagosPendientes($categoria, $esAdminMenu, $pagosPendientes)
+{
+    if (!$esAdminMenu || mb_strtoupper(trim($categoria)) !== 'PERSONAS') {
+        return '';
+    }
+    return ' <span class="badge badge-warning ml-1 js-pagos-pendientes" title="Hay pagos de plan por validar"'
+        . ($pagosPendientes > 0 ? '' : ' style="display: none;"') . '>?</span>';
 }
 
 function buscarHijos($categoriaopcionmenu_id, $tipousuario_id)

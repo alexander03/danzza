@@ -61,7 +61,9 @@
 			</td>
 			<td>
 				<b>{{ $value->total }}</b>
-				<br><a href="#" class="small js-ver-reservas" data-clave="{{ $clave }}">Ver reservas</a>
+				@if(!$esInstructor)
+					<br><a href="#" class="small js-ver-reservas" data-clave="{{ $clave }}">Ver reservas</a>
+				@endif
 			</td>
 			<td>
 				@if($value->situacion == 'ADMIN CONFIRMADO')
@@ -118,7 +120,8 @@
 				@endif
 			</td>
 		</tr>
-		{{-- Clientes que reservaron este horario ese día --}}
+		{{-- Clientes que reservaron este horario ese día (no se muestran al instructor) --}}
+		@if(!$esInstructor)
 		<tr class="fila-reservas" data-clave="{{ $clave }}" style="display: none;">
 			<td colspan="12" class="text-left">
 				<table class="table table-sm table-bordered mb-0">
@@ -137,6 +140,7 @@
 				</table>
 			</td>
 		</tr>
+		@endif
 		@endforeach
 	</tbody>
 </table>

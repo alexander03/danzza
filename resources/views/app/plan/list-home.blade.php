@@ -665,7 +665,7 @@
 <div class="planes-wrap">
 
 <header class="planes-header">
-    <h1>✨ PLANES <span>DANZZA</span></h1>
+    <h1>PLANES <span>DANZZA</span></h1>
     <p>Empieza a bailar, elige tu ritmo y disfruta Danzza.</p>
     <button type="button" class="btn-ver-horarios" id="btnVerHorarios">
         <i class="fa-regular fa-calendar"></i> Ver horarios
