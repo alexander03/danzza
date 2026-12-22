@@ -954,13 +954,14 @@ class ClienteController extends Controller
             $person->nombres = strtoupper($request->input('nombres'));
             $person->documento = strtoupper($request->input('documento'));
             $person->direccion = strtoupper($request->input('direccion'));
-            $person->creditos = strtoupper($request->input('creditos')) + 0;
+            // (int): en PHP 8 un campo vacío + 0 lanza "Unsupported operand types: string + int"
+            $person->creditos = (int) $request->input('creditos');
             $person->fechanacimiento = strtoupper($request->input('fechanacimiento'));
             $person->dniapoderado = strtoupper($request->input('dniapoderado'));
             $person->correo = strtoupper($request->input('correo'));
-            $person->plan_id = strtoupper($request->input('plan_id')) + 0;
+            $person->plan_id = (int) $request->input('plan_id');
             $person->celular = strtoupper($request->input('celular'));
-            $person->clases = strtoupper($request->input('clases')) + 0;
+            $person->clases = (int) $request->input('clases');
             $person->situacion = strtoupper($request->input('situacion'));
             $person->sucursal_id = $request->input('sucursal_id');
             $person->save();

@@ -127,7 +127,7 @@ function generarMenu($idtipousuario, $esAdminMenu = false, $pagosPendientes = 0)
         }
         if ($hijos != '' || $usar === true ) {
             $cadenaMenu .= '<li class="nav-item has-treeview">';
-            $cadenaMenu .= '<a href="#" id="cat'.$catPrincipal->id.'" class="nav-link categs"><i class="nav-icon '.$catPrincipal->icon.'"></i> <p>'.$catPrincipal->name.badgePagosPendientes($catPrincipal->name, $esAdminMenu, $pagosPendientes).'<i class="right fas fa-angle-left"></i></p></a>';
+            $cadenaMenu .= '<a href="#" id="cat'.$catPrincipal->id.'" class="nav-link categs"><i class="nav-icon '.$catPrincipal->icon.'"></i> <p>'.$catPrincipal->name.'<i class="right fas fa-angle-left"></i>'.badgePagosPendientes($catPrincipal->name, $esAdminMenu, $pagosPendientes).'</p></a>';
             $cadenaMenu .= '<ul class="nav nav-treeview">';
             for ($i=0; $i < count($aux); $i++) { 
                 if (strtoupper($aux[$i]['nombre']) === 'SEPARADOR') {

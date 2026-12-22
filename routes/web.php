@@ -92,6 +92,10 @@ Route::group(['middleware' => 'auth'], function () {
         // Si el cliente aún no tiene plan (ni un pago de plan en validación), al ingresar
         // se le envía a elegir uno (una vez por sesión)
         $cliente = \App\Cliente::find(Auth::user()->cliente_id);
+        // Un usuario sin cliente (administrador, instructor) no tiene inicio de cliente
+        if (!$cliente) {
+            return redirect('/home');
+        }
         $pagoEnValidacion = $cliente && \App\Planpago::where('cliente_id', '=', $cliente->id)->where('situacion', '=', 'PENDIENTE')->exists();
         if ($cliente && !$cliente->plan && !$pagoEnValidacion && !session('planes_sugeridos')) {
             session(['planes_sugeridos' => true]);

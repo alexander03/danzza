@@ -201,6 +201,14 @@ class PlanController extends Controller
                 'descripcion' => 'required|max:6000',
                 'precio' => 'required',
                 'creditos' => 'required|integer|min:0',
+                // Columnas NOT NULL en la tabla plan: sin esto se guardaba con error de SQL
+                'clase_id' => 'required',
+                'orden' => 'required|integer',
+                ),
+            array(
+                'clase_id.required' => 'Debe seleccionar una clase',
+                'orden.required' => 'Debe ingresar el orden',
+                'orden.integer' => 'El orden debe ser un número entero',
                 )
             );
         if ($validacion->fails()) {
@@ -287,6 +295,14 @@ class PlanController extends Controller
                 'descripcion' => 'required|max:6000',
                 'precio' => 'required',
                 'creditos' => 'required|integer|min:0',
+                // Columnas NOT NULL en la tabla plan: sin esto se guardaba con error de SQL
+                'clase_id' => 'required',
+                'orden' => 'required|integer',
+                ),
+            array(
+                'clase_id.required' => 'Debe seleccionar una clase',
+                'orden.required' => 'Debe ingresar el orden',
+                'orden.integer' => 'El orden debe ser un número entero',
                 )
             );
         if ($validacion->fails()) {

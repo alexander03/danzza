@@ -60,7 +60,8 @@ class ReservaController extends Controller
     public function buscar(Request $request)
     {
         $pagina           = $request->input('page');
-        $filas            = $request->input('filas');
+        // Sin "filas" la paginación dividía entre cero
+        $filas            = max(1, (int) Libreria::getParam($request->input('filas'), 10));
         $entidad          = 'Reserva';
         $codigo             = Libreria::getParam($request->input('codigo'));
         $cliente            = Libreria::getParam($request->input('cliente'));
