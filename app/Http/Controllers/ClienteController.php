@@ -1245,7 +1245,8 @@ class ClienteController extends Controller
     public function horarios(Request $request)
     {
         // Modo "Mes": horario semanal (tipo calendario) de los horarios que se dictan en ese mes
-        if ($request->input('mes') != '') {
+        // (mes vacío o no válido = mes actual)
+        if ($request->has('mes')) {
             return response()->json($this->horariosMes($request->input('sede_id'), $request->input('mes')));
         }
         // Modo "Varios días": disponibilidad del día más lleno del rango

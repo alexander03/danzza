@@ -793,7 +793,7 @@ $(function () {
     // Modo "Mes": tabla semanal de las clases del mes (con flechas para otro mes)
     function cargarMes(mes) {
         var $cont = $('#horarioMes').html('<div class="mensaje-vacio">Cargando horario...</div>');
-        $.get(urls.horarios, { sede_id: reserva.sede_id, mes: mes || '' })
+        $.get(urls.horarios, { sede_id: reserva.sede_id, mes: mes || 'actual' })
             .done(function (datos) {
                 reserva.mes = datos.mes;
                 HorarioMes.render($cont, datos, cargarMes);

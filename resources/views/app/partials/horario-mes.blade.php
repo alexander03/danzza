@@ -1,38 +1,63 @@
 {{--
 |--------------------------------------------------------------------------
-| Horario del mes (tipo calendario semanal), solo consulta
+| Horario del mes (tipo calendario semanal, diseño "Nuestro Horario"), solo consulta
 |--------------------------------------------------------------------------
 | Lo usan "Ver horarios" de la página principal (plan/list-home) y "Reservar" del cliente.
 | HorarioMes.render($contenedor, datos, alCambiarMes) dibuja la tabla con los datos de
-| ClienteController@horarios?mes=YYYY-MM: columnas = días (Lun–Sáb, y Dom si hay clases),
-| filas = hora de inicio; en celular la tabla se desliza de lado con la columna de horas fija.
+| ClienteController@horarios?mes=YYYY-MM: columnas = días (Lunes–Sábado, y Domingo si hay clases),
+| filas = hora de inicio. Yoga y Pilates se resaltan en verde con su ícono.
+| En celular la tabla se desliza de lado.
 --}}
 <style>
+    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+
+    .hm-wrap {
+        padding: 18px 10px 10px;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #fbf7f0 0%, #f6efe3 100%);
+    }
+    /* Selector con .hm-wrap h2 para ganarle a los estilos de títulos de cada página */
+    .hm-wrap h2.hm-titulo {
+        margin: 0;
+        background: linear-gradient(180deg, #4f7d22 0%, #2f5212 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: #3c6418;
+        -webkit-text-fill-color: transparent;
+        font-family: 'Great Vibes', 'Brush Script MT', cursive;
+        font-size: 58px;
+        font-weight: 400;
+        line-height: 1.1;
+        text-align: center;
+    }
     .hm-cabecera {
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 14px;
-        margin: 6px 0 14px;
+        margin: 4px 0 16px;
     }
     .hm-cabecera strong {
         min-width: 170px;
         color: #3a2b1c;
-        font-size: 20px;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: 1px;
         text-align: center;
+        text-transform: uppercase;
     }
     .hm-flecha {
-        width: 38px;
-        height: 38px;
-        border: 1px solid #94795e;
+        width: 36px;
+        height: 36px;
+        border: 1px solid #c9b48f;
         border-radius: 50%;
-        background: #fefdfb;
+        background: #fff;
         color: #3a2b1c;
         font-size: 20px;
         line-height: 1;
         cursor: pointer;
     }
-    .hm-flecha:hover { background: #f3e9d7; }
+    .hm-flecha:hover { background: #f1e2c6; }
     .hm-scroll {
         width: 100%;
         overflow-x: auto;
@@ -40,89 +65,109 @@
     }
     .hm-tabla {
         width: 100%;
-        min-width: 760px;
+        min-width: 820px;
         border-collapse: separate;
-        border-spacing: 6px;
+        border-spacing: 7px;
+        table-layout: fixed;
     }
     .hm-tabla th {
-        padding: 8px 6px;
-        border-radius: 12px;
-        background: #f3e9d7;
+        padding: 9px 4px;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #f3e6cd 0%, #e4cea6 100%);
+        box-shadow: 0 2px 4px rgba(58, 43, 28, .12);
         color: #3a2b1c;
-        font-size: 14px;
+        font-size: 17px;
         font-weight: 800;
         letter-spacing: .5px;
         text-align: center;
     }
     .hm-tabla td {
         vertical-align: top;
+    }
+    .hm-celda {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        height: 100%;
+    }
+    .hm-clase,
+    .hm-vacia {
+        position: relative;
+        padding: 6px 6px 8px;
+        border: 1px solid #efe2cd;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #fdf8f0 0%, #f8eee0 100%);
+        box-shadow: 0 2px 5px rgba(58, 43, 28, .08);
         text-align: center;
     }
-    .hm-tabla .hm-hora {
-        position: sticky;
-        left: 0;
-        z-index: 1;
-        width: 74px;
-        min-width: 74px;
-        padding: 10px 4px;
-        border-radius: 12px;
-        background: #3a2b1c;
-        color: #fefdfb;
-        font-size: 13px;
-        font-weight: 700;
-        vertical-align: middle;
+    .hm-vacia {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 92px;
+        color: #3a2b1c;
+        font-size: 22px;
     }
-    .hm-tabla th.hm-hora { background: #3a2b1c; color: #fefdfb; }
-    .hm-clase {
-        margin-bottom: 6px;
-        overflow: hidden;
-        border: 1px solid #e7dccb;
-        border-radius: 12px;
-        background: #fefdfb;
-        box-shadow: 0 2px 6px rgba(58, 43, 28, .08);
-    }
-    .hm-clase:last-child { margin-bottom: 0; }
+    /* Franja de la hora arriba de la tarjeta (como en el horario impreso) */
     .hm-clase .hm-rango {
         display: block;
-        padding: 4px 4px;
-        background: #94795e;
-        color: #fff;
+        margin: -6px -6px 6px;
+        padding: 4px 3px;
+        border-radius: 13px 13px 0 0;
+        background: #f1e2c6;
+        color: #2b1f14;
         font-size: 11.5px;
-        font-weight: 700;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+    .hm-clase .hm-cuerpo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+    .hm-clase .hm-icono {
+        color: #5b7f2c;
+        font-size: 26px;
     }
     .hm-clase .hm-nombre {
         display: block;
-        padding: 6px 4px 0;
-        color: #3a2b1c;
-        font-size: 15px;
+        color: #1f160d;
+        font-size: 19px;
         font-weight: 800;
-        line-height: 1.15;
+        line-height: 1.05;
     }
     .hm-clase .hm-instructor {
         display: block;
-        padding: 2px 4px 6px;
-        color: #5c4a38;
-        font-size: 13px;
+        margin-top: 2px;
+        color: #2b1f14;
+        font-size: 15px;
+        text-transform: capitalize;
     }
     .hm-clase .hm-vigencia {
-        display: block;
-        margin: 0 6px 6px;
-        padding: 2px 4px;
-        border-radius: 8px;
-        background: #f3e9d7;
-        color: #3a2b1c;
+        display: inline-block;
+        margin-top: 5px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: rgba(148, 121, 94, .15);
+        color: #5c4a38;
         font-size: 11px;
     }
-    .hm-sin-clase {
-        padding: 18px 0;
-        color: #b9a993;
-        font-size: 18px;
+    /* Yoga y Pilates en verde, como en el horario impreso */
+    .hm-clase.hm-verde {
+        border-color: #cfdcae;
+        background: linear-gradient(180deg, #f1f6e2 0%, #dae7bd 100%);
     }
+    .hm-clase.hm-verde .hm-nombre { color: #2f5212; }
+    .hm-clase.hm-verde .hm-rango { background: #e6eecf; }
     .hm-ayuda {
-        margin-top: 8px;
+        margin-top: 6px;
         color: #8a7a68;
         font-size: 12px;
         text-align: center;
+    }
+    @media (max-width: 600px) {
+        .hm-wrap h2.hm-titulo { font-size: 44px; }
     }
 </style>
 <script>
@@ -137,21 +182,35 @@
             return (h % 12 || 12) + ':' + (p[1] || '00').substring(0, 2) + ' ' + sufijo;
         },
 
+        // Ícono y color verde para Yoga y Pilates
+        estilo: function (clase) {
+            var nombre = String(clase || '').toLowerCase();
+            if (nombre.indexOf('yoga') !== -1) return { verde: true, icono: 'fa-solid fa-spa' };
+            if (nombre.indexOf('pilates') !== -1) return { verde: true, icono: 'fa-solid fa-scroll' };
+            return { verde: false, icono: '' };
+        },
+
         render: function ($cont, datos, alCambiarMes) {
             var self = this;
             $cont.empty();
+            var $wrap = $('<div class="hm-wrap"></div>').appendTo($cont);
+            $wrap.append('<h2 class="hm-titulo">Nuestro Horario</h2>');
 
-            var $cab = $('<div class="hm-cabecera"></div>')
+            if (!datos || !datos.mes) {
+                $wrap.append('<div class="hz-vacio mensaje-vacio">No se pudo cargar el horario. Inténtalo nuevamente.</div>');
+                return;
+            }
+
+            $wrap.append($('<div class="hm-cabecera"></div>')
                 .append($('<button type="button" class="hm-flecha" aria-label="Mes anterior">&lsaquo;</button>')
                     .on('click', function () { alCambiarMes(datos.anterior); }))
                 .append($('<strong></strong>').text(datos.texto))
                 .append($('<button type="button" class="hm-flecha" aria-label="Mes siguiente">&rsaquo;</button>')
-                    .on('click', function () { alCambiarMes(datos.siguiente); }));
-            $cont.append($cab);
+                    .on('click', function () { alCambiarMes(datos.siguiente); })));
 
             var horarios = datos.horarios || [];
             if (!horarios.length) {
-                $cont.append('<div class="hz-vacio mensaje-vacio">No hay clases en este mes.</div>');
+                $wrap.append('<div class="hz-vacio mensaje-vacio" style="text-align:center;">No hay clases en este mes.</div>');
                 return;
             }
 
@@ -168,36 +227,42 @@
             horas.sort();
 
             var $tabla = $('<table class="hm-tabla"></table>');
-            var $filaCab = $('<tr></tr>').append('<th class="hm-hora">HORA</th>');
+            var $filaCab = $('<tr></tr>');
             dias.forEach(function (d) { $filaCab.append($('<th></th>').text(self.DIAS[d])); });
             $tabla.append($('<thead></thead>').append($filaCab));
 
             var $cuerpo = $('<tbody></tbody>');
             horas.forEach(function (hora) {
-                var $fila = $('<tr></tr>').append($('<td class="hm-hora"></td>').text(self.hora(hora)));
+                var $fila = $('<tr></tr>');
                 dias.forEach(function (d) {
-                    var $celda = $('<td></td>');
+                    var $celda = $('<div class="hm-celda"></div>');
                     var clases = horarios.filter(function (h) { return h.horainicio === hora && h.dias.indexOf(d) !== -1; });
                     if (!clases.length) {
-                        $celda.append('<div class="hm-sin-clase">—</div>');
+                        $celda.append('<div class="hm-vacia">—</div>');
                     }
                     clases.forEach(function (h) {
+                        var estilo = self.estilo(h.clase);
                         var vigencia = h.desde && h.hasta ? 'Del ' + h.desde + ' al ' + h.hasta
                             : (h.desde ? 'Desde el ' + h.desde : (h.hasta ? 'Hasta el ' + h.hasta : ''));
-                        $('<div class="hm-clase"></div>')
-                            .append($('<span class="hm-rango"></span>').text(self.hora(h.horainicio) + ' – ' + self.hora(h.horafin)))
+                        var $texto = $('<div></div>')
                             .append($('<span class="hm-nombre"></span>').text(h.clase || 'Clase'))
-                            .append($('<span class="hm-instructor"></span>').text(h.instructor || 'Instructor no asignado'))
+                            .append($('<span class="hm-instructor"></span>').text(String(h.instructor || 'Por asignar').toLowerCase()));
+                        $('<div class="hm-clase"></div>')
+                            .toggleClass('hm-verde', estilo.verde)
+                            .append($('<span class="hm-rango"></span>').text(self.hora(h.horainicio) + ' – ' + self.hora(h.horafin)))
+                            .append($('<div class="hm-cuerpo"></div>')
+                                .append(estilo.icono ? $('<i class="hm-icono"></i>').addClass(estilo.icono) : '')
+                                .append($texto))
                             .append(vigencia ? $('<span class="hm-vigencia"></span>').text(vigencia) : '')
                             .appendTo($celda);
                     });
-                    $fila.append($celda);
+                    $fila.append($('<td></td>').append($celda));
                 });
                 $cuerpo.append($fila);
             });
             $tabla.append($cuerpo);
-            $cont.append($('<div class="hm-scroll"></div>').append($tabla));
-            $cont.append('<div class="hm-ayuda">Solo consulta. En el celular desliza la tabla hacia los lados para ver todos los días.</div>');
+            $wrap.append($('<div class="hm-scroll"></div>').append($tabla));
+            $wrap.append('<div class="hm-ayuda">Solo consulta. En el celular desliza la tabla hacia los lados para ver todos los días.</div>');
         }
     };
 </script>

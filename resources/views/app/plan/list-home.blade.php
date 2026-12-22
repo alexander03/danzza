@@ -928,7 +928,7 @@
         // Modo "Mes": tabla semanal de las clases del mes (con flechas para otro mes)
         function cargarMes(mes) {
             var $cont = $('#hzMes').html('<div class="hz-vacio">Cargando horario...</div>');
-            $.get(urlHorarios, { sede_id: hz.sede_id, mes: mes || '' })
+            $.get(urlHorarios, { sede_id: hz.sede_id, mes: mes || 'actual' })
                 .done(function (datos) {
                     hz.mes = datos.mes;
                     HorarioMes.render($cont, datos, cargarMes);
