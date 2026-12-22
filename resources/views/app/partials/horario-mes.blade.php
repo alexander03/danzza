@@ -19,16 +19,19 @@
     /* Selector con .hm-wrap h2 para ganarle a los estilos de títulos de cada página */
     .hm-wrap h2.hm-titulo {
         margin: 0;
-        background: linear-gradient(180deg, #4f7d22 0%, #2f5212 100%);
-        -webkit-background-clip: text;
-        background-clip: text;
+        padding: 0 .4em;
+        background: none;
+        /* Color sólido (no degradado recortado al texto): los trazos de la letra cursiva que salen
+           de la caja de la "N" y la "H" se cortaban */
         color: #3c6418;
-        -webkit-text-fill-color: transparent;
+        -webkit-text-fill-color: #3c6418;
+        text-shadow: 0 1px 1px rgba(47, 82, 18, .25);
         font-family: 'Great Vibes', 'Brush Script MT', cursive;
         font-size: 58px;
         font-weight: 400;
-        line-height: 1.1;
+        line-height: 1.25;
         text-align: center;
+        overflow: visible;
     }
     .hm-cabecera {
         display: flex;
